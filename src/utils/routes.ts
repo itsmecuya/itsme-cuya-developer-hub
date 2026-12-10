@@ -1,0 +1,143 @@
+export type AppRoute =
+  | { page: 'home' }
+  | { page: 'products' }
+  | { page: 'product-detail'; slug: string }
+  | { page: 'downloads' }
+  | { page: 'changelog' }
+  | { page: 'docs'; productId?: string }
+  | { page: 'updates' }
+  | { page: 'about' }
+  | { page: 'not-found'; path: string };
+
+export interface RouteMeta {
+  title: string;
+  description: string;
+}
+
+export const NAV_ITEMS: { label: string; path: string; page: AppRoute['page'] }[] = [
+  { label: 'Home', path: '/', page: 'home' },
+  { label: 'Products', path: '/products', page: 'products' },
+  { label: 'Downloads', path: '/downloads', page: 'downloads' },
+  { label: 'Changelog', path: '/changelog', page: 'changelog' },
+  { label: 'Documentation', path: '/docs', page: 'docs' },
+  { label: 'Updates', path: '/updates', page: 'updates' },
+  { label: 'About', path: '/about', page: 'about' },
+];
+
+export function normalizePathname(pathname: string): string {
+  const withoutQuery = pathname.split('?')[0].split('#')[0];
+  if (withoutQuery.length > 1 && withoutQuery.endsWith('/')) {
+    return withoutQuery.slice(0, -1);
+  }
+  return withoutQuery || '/';
+}
+
+export function parseRoute(pathname: string): AppRoute {
+  const path = normalizePathname(pathname);
+
+  if (path === '/') {
+    return { page: 'home' };
+  }
+  if (path === '/products') {
+    return { page: 'products' };
+  }
+  if (path.startsWith('/products/')) {
+    const slug = decodeURIComponent(path.slice('/products/'.length)).trim();
+    if (slug && !slug.includes('/')) {
+      return { page: 'product-detail', slug };
+    }
+    return { page: 'not-found', path };
+  }
+  if (path === '/downloads') {
+    return { page: 'downloads' };
+  }
+  if (path === '/changelog') {
+    return { page: 'changelog' };
+  }
+  if (path === '/docs') {
+    return { page: 'docs' };
+  }
+  if (path.startsWith('/docs/')) {
+    const productId = decodeURIComponent(path.slice('/docs/'.length)).trim();
+    if (productId && !productId.includes('/')) {
+      return { page: 'docs', productId };
+    }
+    return { page: 'not-found', path };
+  }
+  if (path === '/updates') {
+    return { page: 'updates' };
+  }
+  if (path === '/about') {
+    return { page: 'about' };
+  }
+
+  return { page: 'not-found', path };
+}
+
+export function buildProductPath(slug: string): string {
+  return `/products/${encodeURIComponent(slug)}`;
+}
+
+export function buildDocsPath(productId?: string): string {
+  if (!productId) return '/docs';
+  return `/docs/${encodeURIComponent(productId)}`;
+}
+
+export function getRouteMeta(route: AppRoute, productName?: string): RouteMeta {
+  switch (route.page) {
+    case 'home':
+      return {
+        title: 'ITSME CUYA — Official Developer Hub',
+        description:
+          'Official Developer Hub by Surya Alfarizky (@itsme.cuya) — Android apps, digital products, releases, and documentation.',
+      };
+    case 'products':
+      return {
+        title: 'Product Catalog — ITSME CUYA',
+        description:
+          'Browse released Android applications and active in-development projects from ITSME CUYA.',
+      };
+    case 'product-detail':
+      return {
+        title: productName ? `${productName} — ITSME CUYA` : 'Product Detail — ITSME CUYA',
+        description: productName
+          ? `Overview, specifications, documentation, and release status for ${productName} by ITSME CUYA.`
+          : 'Product specification and release status in the ITSME CUYA Developer Hub.',
+      };
+    case 'downloads':
+      return {
+        title: 'Download Center — ITSME CUYA',
+        description:
+          'Official Android APK distribution center for released ITSME CUYA applications with version and source verification.',
+      };
+    case 'changelog':
+      return {
+        title: 'Changelog — ITSME CUYA',
+        description:
+          'Centralized version history and change records across ITSME CUYA software products.',
+      };
+    case 'docs':
+      return {
+        title: productName ? `${productName} Docs — ITSME CUYA` : 'Documentation — ITSME CUYA',
+        description:
+          'Installation guides, setup instructions, troubleshooting, and product documentation for ITSME CUYA.',
+      };
+    case 'updates':
+      return {
+        title: 'News & Updates — ITSME CUYA',
+        description:
+          'Official product announcements, development updates, and release notices from ITSME CUYA.',
+      };
+    case 'about':
+      return {
+        title: 'About Surya Alfarizky (@itsme.cuya) — ITSME CUYA',
+        description:
+          'Developer profile, technology stack, engineering principles, and contact links for Surya Alfarizky (@itsme.cuya).',
+      };
+    case 'not-found':
+      return {
+        title: 'Page Not Found — ITSME CUYA',
+        description: 'The requested page could not be found in the ITSME CUYA Developer Hub.',
+      };
+  }
+}
