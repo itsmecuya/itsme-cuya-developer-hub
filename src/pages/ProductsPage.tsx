@@ -38,21 +38,33 @@ export function ProductsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <header className="border-b border-[#1F212D] pb-10">
-        <p className="font-mono text-xs text-[#8B5CF6]">Software Directory</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl">
-          Product Catalog
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          Released Android flagships and active studio development tracks, managed from a single centralized configuration.
-        </p>
+      <header className="border-b border-[#1F212D] pb-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              Software Directory
+            </p>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl">
+              Product Catalog
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+              Released Android flagships and active studio development tracks, unified under one centralized product registry.
+            </p>
+          </div>
 
-        {/* Filter & Search Bar */}
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="lg:col-span-5 lg:text-right">
+            <p className="font-mono text-xs tabular-nums text-[#71717A]">
+              Showing {filtered.length} of {products.length} catalog entries
+            </p>
+          </div>
+        </div>
+
+        {/* Hairline Filter Tabs + Minimal Search */}
+        <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div
             role="group"
             aria-label="Filter products by release status"
-            className="inline-flex flex-wrap items-center gap-1 border border-[#1F212D] bg-[#13141C] p-1"
+            className="flex flex-wrap items-center gap-6 border-b border-[#1F212D] sm:border-b-0"
           >
             {FILTER_TABS.map((tab) => {
               const active = statusFilter === tab.value;
@@ -62,13 +74,19 @@ export function ProductsPage() {
                   type="button"
                   onClick={() => setStatusFilter(tab.value)}
                   aria-pressed={active}
-                  className={`px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`relative pb-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#8B5CF6] text-white'
-                      : 'text-[#A1A1AA] hover:text-[#F5F5F7]'
+                      ? 'text-[#F5F5F7]'
+                      : 'text-[#71717A] hover:text-[#A1A1AA]'
                   }`}
                 >
                   {tab.label}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#8B5CF6]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -87,20 +105,20 @@ export function ProductsPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products or categories..."
-              className="w-full border border-[#1F212D] bg-[#13141C] py-2.5 pl-9 pr-3 text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:border-[#8B5CF6] focus:outline-none"
+              placeholder="Filter by name or category..."
+              className="w-full border border-[#1F212D] bg-[#11121A] py-2 pl-9 pr-3 text-sm text-[#F5F5F7] placeholder:text-[#71717A] focus:border-[#8B5CF6] focus:outline-none"
             />
           </div>
         </div>
       </header>
 
       {filtered.length === 0 ? (
-        <div className="mt-12 border border-[#1F212D] bg-[#13141C] p-10 text-center">
-          <p className="text-sm font-medium text-[#F5F5F7]">
+        <div className="mt-14 border-t border-b border-[#1F212D] py-12">
+          <p className="font-display text-lg font-semibold text-[#F5F5F7]">
             No matching products found.
           </p>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
-            Adjust your search query or reset the status filter.
+          <p className="mt-1.5 text-sm text-[#A1A1AA]">
+            Adjust your search query or reset the active status filter.
           </p>
           <button
             type="button"
@@ -108,14 +126,14 @@ export function ProductsPage() {
               setStatusFilter('all');
               setQuery('');
             }}
-            className="mt-4 border border-[#272937] bg-[#0B0B10] px-4 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52]"
+            className="mt-5 border border-[#272937] bg-[#13141C] px-4 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52]"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="mt-12 space-y-16">
-          {/* Released Showcase Section (Wide Android Device Frame Presentation) */}
+        <div className="mt-14 space-y-20">
+          {/* Released Showcase Section (Distinct Core & Lite Presentations) */}
           {releasedList.length > 0 && (
             <section aria-labelledby="released-heading">
               <div className="flex items-baseline justify-between border-b border-[#1F212D] pb-4">
@@ -132,20 +150,20 @@ export function ProductsPage() {
                 </span>
               </div>
 
-              <div className="mt-8 space-y-8">
+              <div className="mt-10 space-y-14">
                 {releasedList.map((product, index) => (
                   <FlagshipShowcase
                     key={product.id}
                     product={product}
                     indexLabel={`0${index + 1}`}
-                    reverse={index % 2 === 1}
+                    variant={index === 0 ? 'primary-stage' : 'compact-edition'}
                   />
                 ))}
               </div>
             </section>
           )}
 
-          {/* In-Development Studio Showcase (Distinct Architectural Ledger) */}
+          {/* In-Development Studio Index (Open Hairline Directory) */}
           {inDevList.length > 0 && (
             <section aria-labelledby="indev-heading">
               <div className="flex items-baseline justify-between border-b border-[#1F212D] pb-4">
@@ -154,7 +172,7 @@ export function ProductsPage() {
                     In Development
                   </h2>
                   <p className="mt-1 text-xs text-[#A1A1AA]">
-                    Active engineering tracks. APK distribution stays disabled until official release.
+                    Active engineering tracks. Public APK distribution remains disabled until official release.
                   </p>
                 </div>
                 <span className="font-mono text-xs tabular-nums text-[#71717A]">
@@ -162,11 +180,11 @@ export function ProductsPage() {
                 </span>
               </div>
 
-              <div className="mt-6 divide-y divide-[#1F212D] border border-[#1F212D] bg-[#13141C]">
+              <div className="divide-y divide-[#1F212D] border-b border-[#1F212D]">
                 {inDevList.map((product, idx) => (
                   <article
                     key={product.id}
-                    className="grid grid-cols-1 items-center gap-4 p-5 transition-colors hover:bg-[#171923] md:grid-cols-12 md:px-6"
+                    className="grid grid-cols-1 items-center gap-4 py-5 transition-colors hover:bg-[#13141C]/70 md:grid-cols-12 md:px-4"
                   >
                     <div className="flex items-center gap-4 md:col-span-4 min-w-0">
                       <span className="font-mono text-xs text-[#71717A] tabular-nums w-6 shrink-0">

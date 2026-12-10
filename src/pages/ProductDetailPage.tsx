@@ -35,9 +35,10 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
 
   if (!product) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="border border-[#1F212D] bg-[#13141C] p-8">
-          <h1 className="font-display text-2xl font-bold text-[#F5F5F7]">
+      <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="border-t border-b border-[#1F212D] py-10">
+          <p className="font-mono text-xs text-[#8B5CF6]">404 · Catalog</p>
+          <h1 className="mt-2 font-display text-2xl font-bold text-[#F5F5F7] sm:text-3xl">
             Product Not Found
           </h1>
           <p className="mt-2 text-sm text-[#A1A1AA]">
@@ -45,7 +46,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
           </p>
           <Link
             to="/products"
-            className="mt-6 inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#7C3AED]"
+            className="mt-6 inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#7C3AED]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Product Catalog</span>
@@ -98,9 +99,9 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   return (
     <div className="divide-y divide-[#1F212D]">
       {/* 1. Product Hero Stage */}
-      <section className="studio-grid-bg">
+      <section className="studio-hero-ambient">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="mb-8">
+          <div className="mb-10">
             <Link
               to="/products"
               className="inline-flex items-center gap-2 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F5F5F7]"
@@ -110,10 +111,10 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
             {/* Product Identity & Distribution Actions */}
             <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3.5">
                 <ProductLogoSlot product={product} size="md" />
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   <StatusLabel status={product.status} />
@@ -124,7 +125,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 </div>
               </div>
 
-              <h1 className="mt-5 font-display text-4xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl">
+              <h1 className="mt-6 font-display text-4xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl lg:text-[3.25rem]">
                 {product.name}
               </h1>
 
@@ -132,8 +133,8 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 {product.tagline}
               </p>
 
-              {/* Release / Download Action Panel */}
-              <div className="mt-8 border border-[#1F212D] bg-[#13141C] p-5 sm:p-6">
+              {/* Open Hairline Distribution Band */}
+              <div className="mt-9 border-t border-b border-[#1F212D] py-6">
                 {!isReleased ? (
                   <div className="flex items-start gap-3">
                     <ShieldAlert
@@ -144,7 +145,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                       <p className="text-sm font-semibold text-[#F5F5F7]">
                         In Development — Public APK Unavailable
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#A1A1AA]">
                         {product.name} is currently in active development. Official release binaries and download actions are disabled until graduation to Released status.
                       </p>
                     </div>
@@ -167,13 +168,13 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                         <button
                           type="button"
                           onClick={() => setDownloadModalOpen(true)}
-                          className="inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-[#7C3AED] active:scale-[0.98]"
+                          className="inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-[#7C3AED] active:scale-[0.98] whitespace-nowrap shrink-0"
                         >
                           <Download className="h-4 w-4" aria-hidden="true" />
                           <span>Download APK</span>
                         </button>
                       ) : (
-                        <span className="border border-dashed border-[#2A2D3D] bg-[#0B0B10] px-3.5 py-2 text-xs text-[#A1A1AA]">
+                        <span className="border border-dashed border-[#2A2D3D] bg-[#11121A] px-3.5 py-2 text-xs text-[#A1A1AA]">
                           APK URL Pending
                         </span>
                       )}
@@ -183,7 +184,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                           href={product.githubReleaseUrl!}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 border border-[#272937] bg-[#0B0B10] px-3.5 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52]"
+                          className="inline-flex items-center gap-1.5 border border-[#272937] bg-[#13141C] px-3.5 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52] whitespace-nowrap shrink-0"
                         >
                           <span>GitHub Releases</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -193,7 +194,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                   </div>
                 )}
 
-                <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#1F212D] pt-4 text-xs">
+                <div className="mt-5 flex flex-wrap items-center gap-6 pt-4 text-xs">
                   <Link
                     to={buildDocsPath(product.id)}
                     className="inline-flex items-center gap-1.5 font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
@@ -224,35 +225,43 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
             </div>
 
             {/* Android Device Visual Preview */}
-            <div className="flex items-center justify-center lg:col-span-5">
-              <AndroidDeviceFrame
-                product={product}
-                size="standard"
-                onInspectScreenshot={(shot) => setActiveScreenshot(shot)}
+            <div className="relative flex items-center justify-center lg:col-span-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-10 rounded-full bg-[#8B5CF6]/[0.06] blur-3xl"
               />
+              <div className="relative">
+                <AndroidDeviceFrame
+                  product={product}
+                  size="standard"
+                  onInspectScreenshot={(shot) => setActiveScreenshot(shot)}
+                />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. Product Overview & Feature Presentation (Editorial Split) */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="font-mono text-xs text-[#8B5CF6]">01. Overview</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              01 · Overview
+            </p>
             <h2 className="mt-2 font-display text-2xl font-bold text-[#F5F5F7]">
               Product Architecture &amp; Scope
             </h2>
           </div>
 
           <div className="space-y-8 lg:col-span-8">
-            <p className="max-w-2xl text-base leading-relaxed text-[#D4D4D8]">
+            <p className="max-w-[65ch] text-base leading-relaxed text-[#D4D4D8]">
               {product.description}
             </p>
 
             <div className="border-t border-[#1F212D] pt-6">
               <h3 className="text-sm font-semibold text-[#F5F5F7]">
-                Feature Presentation
+                Feature Specification
               </h3>
               {product.features.length > 0 ? (
                 <ul className="mt-4 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
@@ -279,48 +288,50 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
       </section>
 
       {/* 3. Screenshot Gallery */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2 border-b border-[#1F212D] pb-4 sm:flex-row sm:items-baseline sm:justify-between">
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-2 pb-6 sm:flex-row sm:items-baseline sm:justify-between">
           <div>
-            <p className="font-mono text-xs text-[#8B5CF6]">02. Interface</p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#F5F5F7]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              02 · Interface
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl font-bold text-[#F5F5F7]">
               Screenshot Gallery
             </h2>
           </div>
-          <span className="text-xs text-[#71717A]">
+          <span className="font-mono text-xs text-[#71717A]">
             {product.screenshots.length > 0
               ? `${product.screenshots.length} official screenshots`
               : 'Visual asset slots ready for official screenshots'}
           </span>
         </div>
 
-        <div className="mt-8">
-          <ScreenshotGallery
-            product={product}
-            onSelectScreenshot={(shot) => setActiveScreenshot(shot)}
-          />
-        </div>
+        <ScreenshotGallery
+          product={product}
+          onSelectScreenshot={(shot) => setActiveScreenshot(shot)}
+        />
       </section>
 
-      {/* 4. Technical Specifications Matrix */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+      {/* 4. Technical Specifications Ledger (Unboxed Hairlines) */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="font-mono text-xs text-[#8B5CF6]">03. Specifications</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              03 · Specifications
+            </p>
             <h2 className="mt-2 font-display text-2xl font-bold text-[#F5F5F7]">
               Technical Metadata
             </h2>
-            <p className="mt-2 text-sm text-[#A1A1AA]">
-              Package identifiers, target architecture, and checksum details synchronized from the central product registry.
+            <p className="mt-2.5 text-sm leading-relaxed text-[#A1A1AA]">
+              Package identifiers, target architecture, and verification metadata synchronized from the central product registry.
             </p>
           </div>
 
           <div className="lg:col-span-8">
-            <dl className="divide-y divide-[#1F212D] border border-[#1F212D] bg-[#13141C]">
+            <dl className="divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
               {specRows.map((row) => (
                 <div
                   key={row.label}
-                  className="grid grid-cols-1 gap-1 px-5 py-3.5 sm:grid-cols-12 sm:items-center sm:gap-4"
+                  className="grid grid-cols-1 gap-1 py-3.5 transition-colors hover:bg-[#13141C]/50 sm:grid-cols-12 sm:items-center sm:gap-4 sm:px-3"
                 >
                   <dt className="text-xs font-medium text-[#71717A] sm:col-span-4">
                     {row.label}
@@ -340,14 +351,16 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
       </section>
 
       {/* 5. Release Information & Version History */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="font-mono text-xs text-[#8B5CF6]">04. Releases</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              04 · Releases
+            </p>
             <h2 className="mt-2 font-display text-2xl font-bold text-[#F5F5F7]">
               Version History &amp; Changelog
             </h2>
-            <div className="mt-4 flex flex-col gap-2 text-xs">
+            <div className="mt-5 flex flex-col gap-2.5 text-xs">
               <Link
                 to="/changelog"
                 className="font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
@@ -365,15 +378,15 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
 
           <div className="lg:col-span-8">
             {product.versionHistory.length === 0 && productChangelog.length === 0 ? (
-              <div className="border border-[#1F212D] bg-[#13141C] p-6">
+              <div className="border-t border-b border-[#1F212D] py-6">
                 <p className="text-sm text-[#A1A1AA]">
                   No published version history or changelog records exist for {product.name} yet.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#1F212D] border border-[#1F212D] bg-[#13141C]">
+              <div className="divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
                 {product.versionHistory.map((item) => (
-                  <div key={item.version} className="p-5">
+                  <div key={item.version} className="py-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-sm font-semibold text-[#F5F5F7] tabular-nums">
                         v{item.version}
