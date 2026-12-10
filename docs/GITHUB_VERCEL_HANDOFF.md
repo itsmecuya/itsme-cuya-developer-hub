@@ -27,6 +27,7 @@ Implemented modules:
 - `index.html` — Root HTML, fonts, OpenGraph, and JSON-LD structured data
 - `metadata.json` — App metadata
 - `package.json` — Scripts (`dev`, `build`, `lint`, `preview`) and dependencies
+- `package-lock.json` — Locked npm dependency tree (`vite@8.4.2`, `esbuild@0.28.2`, `tsx@4.23.15`)
 - `tsconfig.json` — TypeScript configuration
 - `vite.config.ts` — Vite + Tailwind v4 configuration
 - `vercel.json` — Vercel SPA fallback rewrite (`/(.*) -> /index.html`) and security headers
@@ -47,12 +48,16 @@ Implemented modules:
 ## 4. Build & Vercel Deployment Configuration
 
 - **Framework Preset**: `Vite`
-- **Install Command**: `npm install`
+- **Install Command**: `npm install` (or `npm ci` with committed `package-lock.json`)
 - **Build Command**: `npm run build` (`vite build`)
 - **Type Check Command**: `npm run lint` (`tsc --noEmit`)
 - **Output Directory**: `dist`
 - **SPA Routing (`vercel.json`)**: All non-file routes rewrite to `/index.html` so direct visits to `/products`, `/products/cuyara-core`, `/downloads`, `/changelog`, `/docs`, `/updates`, and `/about` resolve cleanly on Vercel Hobby.
 - **Auto Deploy**: Every push/merge into `main` triggers an automatic production build on Vercel Hobby (`*.vercel.app`).
+
+### Dependency Resolution Fix (Commit `adc0d30` Follow-Up)
+- **Root Cause**: `vite@8.4.2` requires optional peer `esbuild ^0.27.0 || ^0.28.0`, while `package.json` previously pinned `esbuild ^0.25.0` without a `package-lock.json`, causing `npm install` on Vercel to fail with `npm ERR! ERESOLVE`.
+- **Fix Applied**: Updated `devDependencies.esbuild` from `^0.25.0` to `^0.28.0` and generated `package-lock.json` cleanly via `npm install`, deduping `esbuild@0.28.2` across root, `vite@8.4.2`, and `tsx@4.23.15` without `--force` or `--legacy-peer-deps`.
 
 ---
 
@@ -60,23 +65,21 @@ Implemented modules:
 
 ### Option A — Using AI Studio GitHub Sync / Push Changes
 1. Open the GitHub integration / Sync panel in AI Studio.
-2. Select or create the dedicated target repository **`itsme-cuya-developer-hub`** on branch **`main`**.
-3. Review the file list to confirm `.env*` secrets, `node_modules/`, and `dist/` are excluded.
+2. Select the target repository **`itsmecuya/itsme-cuya-developer-hub`** on branch **`main`**.
+3. Confirm `package.json` and `package-lock.json` are included and `.env*` secrets, `node_modules/`, and `dist/` remain excluded.
 4. Click **Push Changes** / **Sync to GitHub**.
 
 ### Option B — Manual Git CLI Sync (after exporting or in a local clone)
 ```bash
-git init -b main
-git add .
+git add package.json package-lock.json docs/GITHUB_VERCEL_HANDOFF.md
 git status
-git commit -m "feat: initialize ITSME CUYA Official Developer Hub"
-git remote add origin https://github.com/<your-github-username>/itsme-cuya-developer-hub.git
-git push -u origin main
+git commit -m "fix: align esbuild ^0.28.0 with vite 8 and add package-lock.json"
+git push origin main
 ```
 
 ### Importing to Vercel Hobby
 1. Open [Vercel Dashboard](https://vercel.com) → **Add New → Project**.
-2. Import `itsme-cuya-developer-hub`.
+2. Import `itsmecuya/itsme-cuya-developer-hub`.
 3. Keep default settings detected from `vercel.json` (`Framework: Vite`, `Build Command: npm run build`, `Output Directory: dist`).
 4. Click **Deploy**.
 
@@ -86,15 +89,16 @@ git push -u origin main
 
 ### DONE
 - Full Developer Hub implementation verified (`Home`, `Products`, `Product Detail`, `Downloads`, `Changelog`, `Documentation`, `Updates`, `About`, `404`).
-- `.gitignore`, `package.json`, `vercel.json`, `vite.config.ts`, `README.md`, and `docs/GITHUB_VERCEL_HANDOFF.md` prepared for `itsme-cuya-developer-hub` on branch `main`.
-- TypeScript check, production build, and Git status verified clean with no secrets committed.
+- Resolved Vercel `npm ERR! ERESOLVE` by upgrading `esbuild` (`^0.25.0` → `^0.28.0`) and generating a synchronized `package-lock.json`.
+- Verified `npm ci`, TypeScript (`tsc --noEmit`), all 13 unit tests, and `npm run build` cleanly with 0 vulnerabilities.
 
 ### PENDING
-- Pushing to the remote GitHub repository `itsme-cuya-developer-hub` (requires your authenticated GitHub session / AI Studio GitHub Sync).
-- Importing `itsme-cuya-developer-hub` into Vercel Hobby.
+- Pushing the updated `package.json`, `package-lock.json`, and `docs/GITHUB_VERCEL_HANDOFF.md` to `itsmecuya/itsme-cuya-developer-hub` (`main`) via AI Studio GitHub Sync.
+- Triggering the new Vercel Hobby deployment from `main`.
 - Populating official brand/product assets in `public/assets/` and real release URLs/metadata in `src/data/products.ts` and `src/data/developer.ts`.
 
 ### NEXT
-1. Trigger **GitHub Sync / Push Changes** in AI Studio (or run the manual `git push -u origin main` commands above) targeting `itsme-cuya-developer-hub`.
-2. Import `itsme-cuya-developer-hub` into Vercel Hobby and verify the live `*.vercel.app` deployment.
-3. Add official APK release links, logos, screenshots, and developer social URLs when ready, then push to `main` for automatic redeployment.
+1. Trigger **GitHub Sync / Push Changes** in AI Studio targeting `itsmecuya/itsme-cuya-developer-hub` (`main`).
+2. Confirm Vercel automatically builds the new commit cleanly and inspect the live `*.vercel.app` deployment.
+3. Add official APK release links, logos, screenshots, and developer social URLs when ready.
+
