@@ -10,7 +10,7 @@ export const developerProfile: DeveloperProfile = {
   name: 'SURYA ALFARIZKY',
   username: '@itsme.cuya',
   role: 'Independent Software & Android Developer',
-  location: null,
+  location: 'Bandar Lampung,Indonesia',
   bio: 'Independent software developer building focused Android applications, utility tools, and structured digital products under the ITSME CUYA studio identity.',
   interests: [
     'Android Application Architecture',
@@ -48,22 +48,22 @@ export const developerProfile: DeveloperProfile = {
   ],
   brandLogoSlot: {
     // Drop official ITSME CUYA SVG/PNG logo in public/assets/branding/itsme-cuya-logo.svg and set assetUrl here.
-    assetUrl: null,
+    assetUrl: 'https://cdn.zass.in/vDM7o2e489.svg',
     recommendedPath: 'public/assets/branding/itsme-cuya-logo.svg',
   },
-  contactEmail: null,
+  contactEmail: 'kontakcuya@gmail.com',
   socialLinks: [
     {
       id: 'github',
       label: 'GitHub',
       handleOrDisplay: '@itsme.cuya',
-      url: null,
+      url: 'https://github.com/itsmecuya',
     },
     {
       id: 'instagram',
       label: 'Instagram',
       handleOrDisplay: '@itsme.cuya',
-      url: null,
+      url: 'https://instagram.com/itsme.cuya',
     },
     {
       id: 'x',
