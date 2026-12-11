@@ -4,11 +4,25 @@ import type {
   Product,
   ProductVersionHistoryItem,
 } from '../types/hub';
-import { isValidHttpsUrl } from './catalog';
+import { isValidGitHubRepoSlug, isValidHttpsUrl } from './catalog';
 
 export const GITHUB_RELEASE_CACHE_KEY = 'itsme-cuya-github-releases-v2';
 export const GITHUB_RELEASE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const GITHUB_API_TIMEOUT_MS = 6000;
+export const HUB_DISPATCH_TARGET_REPO = 'itsmecuya/itsme-cuya-developer-hub';
+export const HUB_DISPATCH_EVENT_TYPE = 'product-release-published';
+
+export interface ReleaseDispatchClientPayload {
+  product: string;
+  repository: string;
+  tag: string;
+  release_url: string;
+}
+
+export interface ReleaseDispatchPayload {
+  event_type: typeof HUB_DISPATCH_EVENT_TYPE;
+  client_payload: ReleaseDispatchClientPayload;
+}
 
 export interface GitHubReleaseAsset {
   name: string;
@@ -742,3 +756,83 @@ export async function syncProductReleases(
 
   return inFlightSyncPromise;
 }
+
+export interface DispatchValidationResult {
+  valid: boolean;
+  issues: string[];
+}
+
+/**
+ * Validates a GitHub `repository_dispatch` payload targeting `itsmecuya/itsme-cuya-developer-hub`.
+ */
+export function validateDispatchPayload(
+  payload: Partial<ReleaseDispatchPayload> | null | undefined
+): DispatchValidationResult {
+  const issues: string[] = [];
+  if (!payload || typeof payload !== 'object') {
+    return { valid: false, issues: ['Dispatch payload must be a JSON object.'] };
+  }
+
+  if (payload.event_type !== HUB_DISPATCH_EVENT_TYPE) {
+    issues.push(
+      `Invalid event_type "${String(payload.event_type ?? '')}": expected "${HUB_DISPATCH_EVENT_TYPE}".`
+    );
+  }
+
+  const client = payload.client_payload;
+  if (!client || typeof client !== 'object') {
+    issues.push('Missing client_payload object.');
+    return { valid: false, issues };
+  }
+
+  if (!client.product || !client.product.trim() || client.product === 'REPLACE_WITH_PRODUCT_NAME') {
+    issues.push('client_payload.product must be a non-empty official product name.');
+  }
+
+  if (!isValidGitHubRepoSlug(client.repository)) {
+    issues.push(
+      `Invalid client_payload.repository "${String(client.repository ?? '')}": expected "owner/repo".`
+    );
+  }
+
+  if (!client.tag || !client.tag.trim()) {
+    issues.push('client_payload.tag must be a non-empty release tag.');
+  }
+
+  if (!isValidHttpsUrl(client.release_url)) {
+    issues.push('client_payload.release_url must be a valid HTTPS URL.');
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+  };
+}
+
+/**
+ * Builds and validates a repository_dispatch payload from release metadata.
+ */
+export function buildDispatchPayloadFromRelease(input: {
+  product: string;
+  repository: string;
+  tag: string;
+  releaseUrl: string;
+}): { ok: true; payload: ReleaseDispatchPayload } | { ok: false; issues: string[] } {
+  const payload: ReleaseDispatchPayload = {
+    event_type: HUB_DISPATCH_EVENT_TYPE,
+    client_payload: {
+      product: input.product.trim(),
+      repository: input.repository.trim(),
+      tag: input.tag.trim(),
+      release_url: input.releaseUrl.trim(),
+    },
+  };
+
+  const checked = validateDispatchPayload(payload);
+  if (!checked.valid) {
+    return { ok: false, issues: checked.issues };
+  }
+
+  return { ok: true, payload };
+}
+

@@ -5,12 +5,15 @@ import { documentationByProduct } from '../data/documentation';
 import { updatePosts } from '../data/updates';
 import {
   canDownloadProduct,
+  createProductRegistration,
   filterChangelogEntries,
   filterProducts,
   filterUpdates,
   getInDevelopmentProducts,
   getReleasedProducts,
+  isValidGitHubRepoSlug,
   isValidHttpsUrl,
+  isValidSha256Hex,
   resolveDownloadRequest,
   searchDocumentation,
   validateProductCatalog,
@@ -109,6 +112,73 @@ test('validateProductCatalog catches invalid in_development downloadUrl', () => 
   const issues = validateProductCatalog(broken);
   assert.equal(issues.length, 1);
   assert.match(issues[0], /in_development/);
+});
+
+test('validateProductCatalog rejects duplicate ids, duplicate repos, invalid githubRepo slugs, empty metadata, and bad checksums', () => {
+  assert.equal(isValidGitHubRepoSlug('itsmecuya/CUYARA-Core'), true);
+  assert.equal(isValidGitHubRepoSlug('https://github.com/itsmecuya/CUYARA-Core'), false);
+  assert.equal(isValidSha256Hex('a'.repeat(64)), true);
+  assert.equal(isValidSha256Hex('xyz'), false);
+
+  const duplicateAndInvalid: Product[] = [
+    products[0],
+    {
+      ...products[1],
+      id: products[0].id,
+      githubRepo: 'https://github.com/bad-format',
+      tagline: '   ',
+      sha256Checksum: 'not-sha256',
+      checksumUrl: 'http://insecure.example/file.sha256',
+    },
+    {
+      ...products[1],
+      id: 'duplicate-repo-app',
+      slug: 'duplicate-repo-app',
+      githubRepo: products[0].githubRepo,
+    },
+  ];
+
+  const issues = validateProductCatalog(duplicateAndInvalid);
+  assert.ok(issues.some((i) => i.includes('Duplicate product id')));
+  assert.ok(issues.some((i) => i.includes('Invalid githubRepo')));
+  assert.ok(issues.some((i) => i.includes('missing non-empty tagline')));
+  assert.ok(issues.some((i) => i.includes('Invalid sha256Checksum')));
+  assert.ok(issues.some((i) => i.includes('Invalid checksumUrl protocol')));
+  assert.ok(issues.some((i) => i.includes('Duplicate githubRepo')));
+});
+
+test('createProductRegistration enforces safe registration invariants for new apps', () => {
+  const newDevApp = createProductRegistration({
+    id: 'test-in-dev-app',
+    name: 'Test In-Dev App',
+    tagline: 'Focused local utility in active development.',
+    description: 'Detailed description for the upcoming ITSME CUYA Android application.',
+    status: 'in_development',
+    category: 'Utility',
+    monogram: 'TD',
+    downloadUrl: 'https://should-be-stripped.example/app.apk',
+    githubRepo: 'itsmecuya/Test-Dev-App',
+  });
+
+  assert.equal(newDevApp.downloadUrl, null);
+  assert.equal(newDevApp.githubRepo, null);
+  assert.deepEqual(validateProductCatalog([newDevApp]), []);
+
+  const newReleasedApp = createProductRegistration({
+    id: 'test-released-app',
+    name: 'Test Released App',
+    tagline: 'Stable Android tool synced via GitHub Releases.',
+    description: 'Official Android utility built with the reusable Developer Hub template.',
+    status: 'released',
+    category: 'Tools',
+    monogram: 'TR',
+    githubRepo: 'itsmecuya/Test-Released-App',
+    downloadUrl: 'https://github.com/itsmecuya/Test-Released-App/releases/download/v1.0.0/app.apk',
+    githubReleaseUrl: 'https://github.com/itsmecuya/Test-Released-App/releases/tag/v1.0.0',
+  });
+
+  assert.equal(newReleasedApp.repositoryUrl, 'https://github.com/itsmecuya/Test-Released-App');
+  assert.deepEqual(validateProductCatalog([...products, newReleasedApp]), []);
 });
 
 test('filterProducts filters by status and search query', () => {

@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { products } from '../data/products';
 import { changelogEntries } from '../data/changelog';
 import {
   applyReleaseSnapshotToProduct,
   buildChangelogFromReleases,
+  buildDispatchPayloadFromRelease,
   extractVersionCodeFromApkName,
   formatByteSize,
   formatIsoDateOnly,
   GITHUB_RELEASE_CACHE_TTL_MS,
+  HUB_DISPATCH_EVENT_TYPE,
+  HUB_DISPATCH_TARGET_REPO,
   normalizeSha256Digest,
   normalizeVersionTag,
   parseReleaseNotesBody,
@@ -17,10 +22,11 @@ import {
   selectChecksumAsset,
   syncProductReleases,
   validateAndParseGitHubRelease,
+  validateDispatchPayload,
   type GitHubReleaseAsset,
   type GitHubReleasePayload,
 } from './githubReleases';
-import { isValidHttpsUrl } from './catalog';
+import { createProductRegistration, isValidHttpsUrl } from './catalog';
 
 function installMemoryStorage(): void {
   const store = new Map<string, string>();
@@ -322,3 +328,141 @@ test('syncProductReleases respects cache TTL, refreshes when expired, and falls 
   assert.equal(coreAfterFallback.releaseSync?.stale, true);
   assert.equal(coreAfterFallback.releaseSync?.rateLimited, true);
 });
+
+test('buildDispatchPayloadFromRelease and validateDispatchPayload validate complete and incomplete payloads', () => {
+  const validBuilt = buildDispatchPayloadFromRelease({
+    product: 'CUYAX',
+    repository: 'itsmecuya/CUYAX',
+    tag: 'v1.0.0',
+    releaseUrl: 'https://github.com/itsmecuya/CUYAX/releases/tag/v1.0.0',
+  });
+  assert.equal(validBuilt.ok, true);
+  if (validBuilt.ok) {
+    assert.equal(validBuilt.payload.event_type, HUB_DISPATCH_EVENT_TYPE);
+    assert.equal(validBuilt.payload.client_payload.product, 'CUYAX');
+    assert.equal(validBuilt.payload.client_payload.repository, 'itsmecuya/CUYAX');
+    assert.equal(validBuilt.payload.client_payload.tag, 'v1.0.0');
+  }
+
+  const placeholderRejected = validateDispatchPayload({
+    event_type: HUB_DISPATCH_EVENT_TYPE,
+    client_payload: {
+      product: 'REPLACE_WITH_PRODUCT_NAME',
+      repository: 'itsmecuya/CUYAX',
+      tag: 'v1.0.0',
+      release_url: 'https://github.com/itsmecuya/CUYAX/releases/tag/v1.0.0',
+    },
+  });
+  assert.equal(placeholderRejected.valid, false);
+  assert.ok(placeholderRejected.issues.some((i) => i.includes('client_payload.product')));
+
+  const incompleteRejected = validateDispatchPayload({
+    event_type: HUB_DISPATCH_EVENT_TYPE,
+    client_payload: {
+      product: 'CUYAX',
+      repository: 'not-a-valid-repo-slug',
+      tag: '',
+      release_url: 'http://github.com/insecure',
+    },
+  });
+  assert.equal(incompleteRejected.valid, false);
+  assert.equal(incompleteRejected.issues.length, 3);
+});
+
+test('syncProductReleases isolates failures in one product without breaking CUYARA Core or Lite', async () => {
+  installMemoryStorage();
+  resetInFlightSyncForTests();
+
+  const thirdApp = createProductRegistration({
+    id: 'cuyax-preview-sim',
+    name: 'CUYAX Sim',
+    tagline: 'Simulated third released app with failing release API.',
+    description: 'Regression fixture verifying one broken repo does not corrupt Core or Lite.',
+    status: 'released',
+    category: 'Utility',
+    monogram: 'CS',
+    githubRepo: 'itsmecuya/CUYAX-Broken',
+    downloadUrl: 'https://github.com/itsmecuya/CUYAX-Broken/releases/download/v0.1.0/cuyax.apk',
+    githubReleaseUrl: 'https://github.com/itsmecuya/CUYAX-Broken/releases/tag/v0.1.0',
+    version: '0.1.0',
+    releaseDate: '2026-12-01',
+  });
+
+  const faultIsolationFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes('CUYARA-Core')) {
+      return new Response(JSON.stringify(makeCoreReleasePayload()), { status: 200 });
+    }
+    if (url.includes('CUYARA-Lite')) {
+      // Missing .sha256 checksum asset and no digest should still parse cleanly without crashing
+      return new Response(
+        JSON.stringify(
+          makeLiteHtmlReleasePayload({
+            assets: [
+              {
+                name: 'CUYARA.Lite.v1.1.0.7.apk',
+                size: 166919341,
+                content_type: 'application/vnd.android.package-archive',
+                browser_download_url:
+                  'https://github.com/itsmecuya/CUYARA-Lite/releases/download/v1.1.0/CUYARA.Lite.v1.1.0.7.apk',
+              },
+            ],
+          })
+        ),
+        { status: 200 }
+      );
+    }
+    return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+  };
+
+  const result = await syncProductReleases([...products, thirdApp], {
+    nowMs: 1_700_500_000_000,
+    fetchFn: faultIsolationFetch,
+  });
+
+  assert.equal(result.errorCount, 1);
+  const core = result.products.find((p) => p.id === 'cuyara-core')!;
+  const lite = result.products.find((p) => p.id === 'cuyara-lite')!;
+  const sim = result.products.find((p) => p.id === 'cuyax-preview-sim')!;
+
+  assert.equal(core.version, '1.0.0');
+  assert.equal(core.releaseSync?.source, 'github-live');
+  assert.equal(lite.version, '1.1.0');
+  assert.equal(lite.checksumUrl, products[1].checksumUrl);
+  assert.equal(sim.version, '0.1.0');
+  assert.equal(sim.releaseSync?.source, 'baseline');
+  assert.equal(sim.releaseSync?.stale, true);
+});
+
+test('universal workflow template matches Developer Hub receiver workflow and safe YAML invariants', () => {
+  const rootDir = process.cwd();
+  const templatePath = path.join(rootDir, 'templates/github-workflows/notify-developer-hub.yml');
+  const receiverPath = path.join(rootDir, '.github/workflows/release-sync-deploy.yml');
+
+  const templateYaml = fs.readFileSync(templatePath, 'utf8');
+  const receiverYaml = fs.readFileSync(receiverPath, 'utf8');
+
+  // Ensure zero tab characters in YAML
+  assert.equal(templateYaml.includes('\t'), false);
+  assert.equal(receiverYaml.includes('\t'), false);
+
+  // Ensure strict release published + draft/prerelease exclusion
+  assert.match(templateYaml, /release:\s*\n\s*types:\s*\[published\]/);
+  assert.match(
+    templateYaml,
+    /if:\s*github\.event\.release\.draft\s*==\s*false\s*&&\s*github\.event\.release\.prerelease\s*==\s*false/
+  );
+
+  // Ensure token secret is referenced safely and never printed
+  assert.match(templateYaml, /\$\{\{\s*secrets\.DEVELOPER_HUB_DISPATCH_TOKEN\s*\}\}/);
+  assert.equal(/(?:echo|printf)[^\n]*\$\{?DISPATCH_TOKEN\}?/.test(templateYaml), false);
+
+  // Ensure target repo, event type, and client_payload keys align with Developer Hub receiver
+  assert.ok(templateYaml.includes(HUB_DISPATCH_TARGET_REPO));
+  assert.ok(templateYaml.includes(HUB_DISPATCH_EVENT_TYPE));
+  assert.ok(receiverYaml.includes(HUB_DISPATCH_EVENT_TYPE));
+  assert.ok(templateYaml.includes('REPLACE_WITH_PRODUCT_NAME'));
+  assert.ok(templateYaml.includes('client_payload:'));
+  assert.ok(templateYaml.includes('release_url:'));
+});
+

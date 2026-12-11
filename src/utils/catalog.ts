@@ -77,6 +77,109 @@ export function resolveDownloadRequest(
 }
 
 /**
+ * Validates that a GitHub repository slug matches `owner/repo` cleanly without URLs or whitespace.
+ */
+export function isValidGitHubRepoSlug(repo: string | null | undefined): boolean {
+  if (!repo) return false;
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo.trim());
+}
+
+/**
+ * Validates a lowercase or uppercase 64-character SHA-256 hex checksum.
+ */
+export function isValidSha256Hex(checksum: string | null | undefined): boolean {
+  if (!checksum) return false;
+  return /^[a-fA-F0-9]{64}$/.test(checksum.trim());
+}
+
+export interface ProductRegistrationInput {
+  id: string;
+  name: string;
+  slug?: string;
+  tagline: string;
+  description: string;
+  status: ProductStatus;
+  platform?: string;
+  category: string;
+  githubRepo?: string | null;
+  monogram: string;
+  logoUrl?: string | null;
+  logoVariant?: 'square' | 'wide';
+  featured?: boolean;
+  recentlyUpdated?: boolean;
+  architecture?: string | null;
+  minAndroidVersion?: string | null;
+  packageName?: string | null;
+  downloadUrl?: string | null;
+  githubReleaseUrl?: string | null;
+  checksumUrl?: string | null;
+  sha256Checksum?: string | null;
+  version?: string | null;
+  versionCode?: number | null;
+  apkSize?: string | null;
+  releaseDate?: string | null;
+  releaseNotes?: string | null;
+  features?: string[];
+}
+
+/**
+ * Standard product registration factory ensuring new ITSME CUYA applications follow
+ * the single catalog schema and automatically lock downloads when in_development.
+ */
+export function createProductRegistration(input: ProductRegistrationInput): Product {
+  const id = input.id.trim().toLowerCase();
+  const slug = (input.slug ?? id).trim().toLowerCase();
+  const githubRepo = input.githubRepo ? input.githubRepo.trim() : null;
+  const repositoryUrl =
+    githubRepo && isValidGitHubRepoSlug(githubRepo) ? `https://github.com/${githubRepo}` : null;
+  const isReleased = input.status === 'released';
+
+  return {
+    id,
+    name: input.name.trim(),
+    slug,
+    tagline: input.tagline.trim(),
+    description: input.description.trim(),
+    status: input.status,
+    platform: (input.platform ?? 'Android').trim(),
+    category: input.category.trim(),
+    featured: Boolean(input.featured),
+    recentlyUpdated: isReleased ? Boolean(input.recentlyUpdated) : false,
+    githubRepo: isReleased ? githubRepo : null,
+    logo: {
+      assetUrl: input.logoUrl ?? null,
+      monogram: input.monogram.trim().toUpperCase().slice(0, 3),
+      recommendedPath: `public/assets/logos/${slug}.png`,
+      variant: input.logoVariant ?? 'square',
+    },
+    features: isReleased ? (input.features ?? []) : [],
+    screenshots: [],
+    version: isReleased ? (input.version ?? null) : null,
+    versionCode: isReleased ? (input.versionCode ?? null) : null,
+    apkSize: isReleased ? (input.apkSize ?? null) : null,
+    architecture: isReleased ? (input.architecture ?? null) : null,
+    minAndroidVersion: isReleased ? (input.minAndroidVersion ?? null) : null,
+    packageName: isReleased ? (input.packageName ?? null) : null,
+    sha256Checksum: isReleased ? (input.sha256Checksum ?? null) : null,
+    checksumUrl: isReleased ? (input.checksumUrl ?? null) : null,
+    updatedAt: isReleased ? (input.releaseDate ?? null) : null,
+    releaseDate: isReleased ? (input.releaseDate ?? null) : null,
+    releaseNotes: isReleased ? (input.releaseNotes ?? null) : null,
+    repositoryUrl: isReleased ? repositoryUrl : null,
+    downloadUrl: isReleased ? (input.downloadUrl ?? null) : null,
+    githubReleaseUrl: isReleased ? (input.githubReleaseUrl ?? null) : null,
+    documentationSlug: slug,
+    versionHistory: [],
+    releaseSync: isReleased
+      ? {
+          source: 'baseline',
+          syncedAt: null,
+        }
+      : undefined,
+  };
+}
+
+/**
  * Validates catalog invariants across all products.
  * Returns human-readable violation messages (empty array when valid).
  */
@@ -84,8 +187,11 @@ export function validateProductCatalog(catalog: Product[]): string[] {
   const issues: string[] = [];
   const seenIds = new Set<string>();
   const seenSlugs = new Set<string>();
+  const seenRepos = new Set<string>();
 
   for (const product of catalog) {
+    const label = product.name?.trim() || product.id || '(unnamed product)';
+
     if (!product.id.trim()) {
       issues.push('Product missing non-empty id.');
     } else if (seenIds.has(product.id)) {
@@ -94,34 +200,76 @@ export function validateProductCatalog(catalog: Product[]): string[] {
     seenIds.add(product.id);
 
     if (!product.slug.trim()) {
-      issues.push(`Product "${product.id}" missing slug.`);
+      issues.push(`Product "${label}" missing slug.`);
     } else if (seenSlugs.has(product.slug)) {
       issues.push(`Duplicate product slug: ${product.slug}`);
     }
     seenSlugs.add(product.slug);
 
+    if (!product.name.trim()) {
+      issues.push(`Product "${product.id}" missing non-empty name.`);
+    }
+    if (!product.tagline.trim()) {
+      issues.push(`Product "${label}" missing non-empty tagline.`);
+    }
+    if (!product.description.trim()) {
+      issues.push(`Product "${label}" missing non-empty description.`);
+    }
+    if (!product.category.trim()) {
+      issues.push(`Product "${label}" missing non-empty category.`);
+    }
+    if (!product.documentationSlug.trim()) {
+      issues.push(`Product "${label}" missing documentationSlug.`);
+    }
+
+    if (product.githubRepo !== undefined && product.githubRepo !== null) {
+      if (!isValidGitHubRepoSlug(product.githubRepo)) {
+        issues.push(
+          `Invalid githubRepo "${product.githubRepo}" for "${label}": expected "owner/repo".`
+        );
+      } else {
+        const repoKey = product.githubRepo.trim().toLowerCase();
+        if (seenRepos.has(repoKey)) {
+          issues.push(`Duplicate githubRepo "${product.githubRepo}" on "${label}".`);
+        }
+        seenRepos.add(repoKey);
+      }
+    }
+
     if (product.status === 'in_development' && product.downloadUrl) {
       issues.push(
-        `Invalid state: "${product.name}" is in_development but defines a downloadUrl.`
+        `Invalid state: "${label}" is in_development but defines a downloadUrl.`
       );
     }
 
     if (product.status === 'in_development' && product.githubReleaseUrl) {
       issues.push(
-        `Invalid state: "${product.name}" is in_development but defines a githubReleaseUrl.`
+        `Invalid state: "${label}" is in_development but defines a githubReleaseUrl.`
       );
     }
 
     if (product.downloadUrl && !isValidHttpsUrl(product.downloadUrl)) {
-      issues.push(`Invalid downloadUrl protocol for "${product.name}": must be HTTPS.`);
+      issues.push(`Invalid downloadUrl protocol for "${label}": must be HTTPS.`);
     }
 
     if (product.githubReleaseUrl && !isValidHttpsUrl(product.githubReleaseUrl)) {
-      issues.push(`Invalid githubReleaseUrl protocol for "${product.name}": must be HTTPS.`);
+      issues.push(`Invalid githubReleaseUrl protocol for "${label}": must be HTTPS.`);
     }
 
     if (product.repositoryUrl && !isValidHttpsUrl(product.repositoryUrl)) {
-      issues.push(`Invalid repositoryUrl protocol for "${product.name}": must be HTTPS.`);
+      issues.push(`Invalid repositoryUrl protocol for "${label}": must be HTTPS.`);
+    }
+
+    if (product.checksumUrl && !isValidHttpsUrl(product.checksumUrl)) {
+      issues.push(`Invalid checksumUrl protocol for "${label}": must be HTTPS.`);
+    }
+
+    if (product.sha256Checksum && !isValidSha256Hex(product.sha256Checksum)) {
+      issues.push(`Invalid sha256Checksum format for "${label}": expected 64 hex characters.`);
+    }
+
+    if (product.status === 'released' && product.githubRepo && !product.repositoryUrl) {
+      issues.push(`Released product "${label}" with githubRepo must also define repositoryUrl.`);
     }
   }
 
