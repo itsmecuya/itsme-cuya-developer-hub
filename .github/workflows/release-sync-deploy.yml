@@ -47,8 +47,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for repo in itsmecuya/CUYARA-Core itsmecuya/CUYARA-Lite; do
-            echo "Checking latest release for ${repo}..."
+          set -euo pipefail
+          for repo in itsmecuya/CUYARA-Core itsmecuya/CUYARA-Lite itsmecuya/CUYAX; do
+            echo "Checking latest stable release for ${repo}..."
             curl -fsSL \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
@@ -56,14 +57,69 @@ jobs:
               | node -e "
                 const fs = require('fs');
                 const data = JSON.parse(fs.readFileSync(0, 'utf8'));
-                if (data.draft || data.prerelease) {
-                  console.log('Skipping draft/prerelease tag:', data.tag_name);
-                  process.exit(0);
-                }
+                if (data.draft || data.prerelease) throw new Error('Latest release is not stable: ' + data.tag_name);
                 const apk = (data.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk'));
-                console.log('Latest stable release:', data.tag_name, '| APK:', apk ? apk.name : 'none');
+                if (!apk) throw new Error('No APK asset found for ' + data.tag_name);
+                console.log('Verified stable release:', data.tag_name, '| APK:', apk.name);
               "
           done
+
+      - name: Verify CUYAX release feed against its official GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUYAX_SIGNING_CERT_SHA256: '3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856'
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+
+          const headers = {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${process.env.GH_TOKEN}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+          };
+          const [releaseResponse, feedResponse] = await Promise.all([
+            fetch('https://api.github.com/repos/itsmecuya/CUYAX/releases/latest', { headers }),
+            fetch('https://raw.githubusercontent.com/itsmecuya/CUYAX/main/latest.json'),
+          ]);
+          assert.equal(releaseResponse.ok, true, `GitHub Release API returned HTTP ${releaseResponse.status}`);
+          assert.equal(feedResponse.ok, true, `CUYAX latest.json returned HTTP ${feedResponse.status}`);
+
+          const [release, feed] = await Promise.all([
+            releaseResponse.json(),
+            feedResponse.json(),
+          ]);
+          assert.equal(release.draft, false, 'CUYAX latest release must not be a draft');
+          assert.equal(release.prerelease, false, 'CUYAX latest release must not be a prerelease');
+          assert.equal(feed.appId, 'com.cuyax.app', 'CUYAX feed package ID mismatch');
+
+          const releaseVersion = String(release.tag_name || '').replace(/^v/i, '');
+          assert.equal(feed.tag, release.tag_name, 'CUYAX feed tag does not match GitHub Release tag');
+          assert.equal(feed.versionName, releaseVersion, 'CUYAX feed versionName does not match release tag');
+          assert.ok(Number.isSafeInteger(feed.versionCode) && feed.versionCode > 0, 'CUYAX feed versionCode is invalid');
+          assert.ok(Number.isSafeInteger(feed.minimumSupportedVersionCode) && feed.minimumSupportedVersionCode > 0, 'CUYAX minimumSupportedVersionCode is invalid');
+          assert.ok(feed.versionCode >= feed.minimumSupportedVersionCode, 'CUYAX versionCode is below its declared minimum supported version');
+
+          const apk = (release.assets || []).find((asset) => asset.name?.toLowerCase().endsWith('.apk'));
+          assert.ok(apk, 'CUYAX GitHub Release has no APK asset');
+          assert.equal(feed.apkUrl, apk.browser_download_url, 'CUYAX feed APK URL does not match release APK asset');
+
+          const normalize = (value) => String(value || '').replace(/^sha256:/i, '').trim().toLowerCase();
+          assert.match(normalize(feed.sha256), /^[a-f0-9]{64}$/, 'CUYAX feed SHA-256 is invalid');
+          assert.equal(normalize(feed.sha256), normalize(apk.digest), 'CUYAX feed SHA-256 does not match GitHub APK asset digest');
+          assert.equal(
+            normalize(feed.signingCertSha256),
+            normalize(process.env.CUYAX_SIGNING_CERT_SHA256),
+            'CUYAX signing certificate fingerprint differs from the pinned production identity'
+          );
+
+          const buildMatch = String(release.name || '').match(/\bBuild\s+(\d+)\b/i);
+          if (buildMatch) {
+            assert.equal(feed.versionCode, Number(buildMatch[1]), 'CUYAX feed versionCode does not match release title');
+          }
+
+          console.log(`CUYAX release/feed verified: ${release.tag_name} | ${feed.appId} | versionCode ${feed.versionCode}`);
+          console.log('APK SHA-256 and pinned signing-certificate fingerprint match.');
+          NODE
 
       - name: Trigger Vercel Deploy Hook
         env:

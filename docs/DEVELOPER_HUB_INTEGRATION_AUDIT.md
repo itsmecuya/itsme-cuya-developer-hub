@@ -1,5 +1,7 @@
 # Developer Hub Integration Audit & Checkpoint
 
+> **Current update (2026-12-11):** CUYAX has an official stable GitHub Release (`v1.0.0`, Build `35`). Its catalog entry is now registered as `released` and connected to `itsmecuya/CUYAX`. See [`CUYAX_RELEASE_SYNC_CHECKPOINT.md`](./CUYAX_RELEASE_SYNC_CHECKPOINT.md) for verified metadata, workflow checks, and the exact verification boundary. Historical references below that describe CUYAX as in-development are superseded by this update.
+
 - **Repository Target**: `itsmecuya/itsme-cuya-developer-hub` (`main`)
 - **Production URL**: `https://itsme-cuya-hub.vercel.app/`
 - **Scope**: Reusable Developer Hub Integration Template, Product Registration Standard, Automated Validation, Documentation, and Regression Verification
@@ -17,7 +19,7 @@
 2. **Standar Registrasi Produk (`src/utils/catalog.ts`)**:
    - Menambahkan `ProductRegistrationInput` dan `createProductRegistration()` di atas skema `Product` yang sudah ada (tanpa database paralel), otomatis mengunci `downloadUrl`, `githubReleaseUrl`, dan `githubRepo` ke `null` selama status `'in_development'`, serta menurunkan `repositoryUrl` dari `githubRepo`.
 3. **Validasi & Keamanan (`src/utils/catalog.ts`, `src/utils/githubReleases.ts`)**:
-   - `validateProductCatalog`: memvalidasi duplikasi `id`, `slug`, dan `githubRepo`; format `owner/repo` melalui `isValidGitHubRepoSlug`; field wajib (`name`, `tagline`, `description`, `category`, `documentationSlug`); protokol `https://` untuk `downloadUrl`, `githubReleaseUrl`, `repositoryUrl`, dan `checksumUrl`; format 64-hex SHA-256 melalui `isValidSha256Hex`; serta proteksi status `'in_development'`.
+   - `validateProductCatalog`: memvalidasi duplikasi `id`, `slug`, dan `githubRepo`; format `owner/repo` melalui `isValidGitHubRepoSlug`; field wajib (`name`, `tagline`, `description`, `category`, `documentationSlug`); protokol `https://` untuk `downloadUrl`, `githubReleaseUrl`, `repositoryUrl`, dan `checksumUrl`; format 64-hex SHA-256 melalui `isValidSha256Hex`; serta proteksi status `'in_development'` untuk produk yang belum dirilis.
    - `validateDispatchPayload` & `buildDispatchPayloadFromRelease`: memvalidasi `event_type`, penolakan placeholder `REPLACE_WITH_PRODUCT_NAME`, format `owner/repo`, `tag`, dan URL `https://`.
    - `syncProductReleases`: teruji mengisolasi kegagalan per produk (HTTP 404 / `.apk` hilang / `.sha256` tidak ada) tanpa merusak data **CUYARA Core** atau **CUYARA Lite**.
 4. **Dokumentasi Praktis (`docs/NEW_APP_INTEGRATION_GUIDE.md`)**:
@@ -39,7 +41,7 @@
 - `src/utils/githubReleases.test.ts`
 
 ### File Tetap Utuh (Tidak Diubah)
-- `src/data/products.ts` (registrasi `CUYARA Core`, `CUYARA Lite`, dan 5 proyek `in_development`)
+- `src/data/products.ts` (registrasi `CUYARA Core`, `CUYARA Lite`, dan CUYAX sebagai released; 4 proyek tetap `in_development`)
 - `src/data/changelog.ts`, `src/data/documentation.ts`, `src/data/updates.ts`, `src/data/developer.ts`
 - `.github/workflows/release-sync-deploy.yml`
 - `vercel.json` dan seluruh komponen/halaman UI
@@ -61,7 +63,7 @@
 
 ### Berhasil Diverifikasi (Lokal)
 - Integrasi data dan validasi katalog untuk **CUYARA Core** (`v1.0.0`) dan **CUYARA Lite** (`v1.1.0`) tetap utuh tanpa regresi.
-- Proteksi unduhan untuk seluruh proyek `in_development` (`CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`) tetap terkunci.
+- Proteksi unduhan untuk seluruh proyek `in_development` (`CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`) tetap terkunci.
 - Kecocokan kontrak event (`product-release-published`) dan target repository (`itsmecuya/itsme-cuya-developer-hub`) antara `templates/github-workflows/notify-developer-hub.yml` dan `.github/workflows/release-sync-deploy.yml`.
 - Vercel SPA routing & build configuration (`vercel.json`) tetap utuh.
 

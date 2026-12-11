@@ -195,8 +195,8 @@ test('buildCommandCenterSnapshot tracks product breakdown, health, and keeps dep
     'Workflow API not polled'
   );
   assert.equal(snapshot.counts.total, 7);
-  assert.equal(snapshot.counts.stable, 2);
-  assert.equal(snapshot.counts.development, 5);
+  assert.equal(snapshot.counts.stable, 3);
+  assert.equal(snapshot.counts.development, 4);
   assert.equal(snapshot.errors.length, 1);
   assert.equal(snapshot.deployment.configured, false);
   assert.equal(getDeploymentAdapterStatus().provider, 'vercel');

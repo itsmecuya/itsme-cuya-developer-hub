@@ -114,6 +114,34 @@ function makeLiteHtmlReleasePayload(overrides?: Partial<GitHubReleasePayload>): 
   };
 }
 
+function makeCuyaxReleasePayload(overrides?: Partial<GitHubReleasePayload>): GitHubReleasePayload {
+  return {
+    tag_name: 'v1.0.0',
+    name: 'CUYAX v1.0.0 (Build 35)',
+    published_at: '2026-12-11T09:18:23Z',
+    html_url: 'https://github.com/itsmecuya/CUYAX/releases/tag/v1.0.0',
+    prerelease: false,
+    draft: false,
+    body: '<h3>Core Features</h3><ul><li>18 Supported Platforms</li><li>Persistent Download Queue</li><li>Privacy Lock</li></ul><p>Version Code: 35</p>',
+    assets: [
+      {
+        name: 'CUYAX-v1.0.0.apk',
+        size: 3595337,
+        digest: 'sha256:853e6b702e72557e73872f29c332bbef14c467cf7f6d8caf46771902b440c087',
+        content_type: 'application/vnd.android.package-archive',
+        browser_download_url: 'https://github.com/itsmecuya/CUYAX/releases/download/v1.0.0/CUYAX-v1.0.0.apk',
+      },
+      {
+        name: 'SHA256SUMS.txt',
+        size: 600,
+        content_type: 'text/plain',
+        browser_download_url: 'https://github.com/itsmecuya/CUYAX/releases/download/v1.0.0/SHA256SUMS.txt',
+      },
+    ],
+    ...overrides,
+  };
+}
+
 test('format helpers normalize versions, byte sizes, dates, digests, and versionCode', () => {
   assert.equal(normalizeVersionTag('v1.0.0'), '1.0.0');
   assert.equal(normalizeVersionTag('V2.3.4'), '2.3.4');
@@ -190,6 +218,24 @@ test('validateAndParseGitHubRelease parses CUYARA Core and CUYARA Lite releases 
   }
 });
 
+test('validateAndParseGitHubRelease parses CUYAX Build 35 from release metadata when APK filename omits versionCode', () => {
+  const parsed = validateAndParseGitHubRelease('itsmecuya/CUYAX', makeCuyaxReleasePayload());
+  assert.equal(parsed.valid, true);
+  if (!parsed.valid) return;
+  assert.equal(parsed.snapshot.version, '1.0.0');
+  assert.equal(parsed.snapshot.versionCode, 35);
+  assert.equal(parsed.snapshot.apkName, 'CUYAX-v1.0.0.apk');
+  assert.equal(parsed.snapshot.apkSizeBytes, 3595337);
+  assert.equal(
+    parsed.snapshot.checksumUrl,
+    'https://github.com/itsmecuya/CUYAX/releases/download/v1.0.0/SHA256SUMS.txt'
+  );
+  assert.equal(
+    parsed.snapshot.sha256Checksum,
+    '853e6b702e72557e73872f29c332bbef14c467cf7f6d8caf46771902b440c087'
+  );
+});
+
 test('validateAndParseGitHubRelease rejects draft, prerelease, missing APK, and non-HTTPS payloads', () => {
   assert.equal(
     validateAndParseGitHubRelease('itsmecuya/CUYARA-Core', makeCoreReleasePayload({ draft: true })).valid,
@@ -258,11 +304,11 @@ test('applyReleaseSnapshotToProduct updates released apps and NEVER unlocks in_d
   assert.equal(updatedCore.releaseSync?.source, 'github-live');
   assert.equal(updatedCore.versionHistory[0].version, '1.2.0');
 
-  const cuyax = products.find((p) => p.id === 'cuyax')!;
-  const untouchedCuyax = applyReleaseSnapshotToProduct(cuyax, parsed.snapshot, 'github-live');
-  assert.equal(untouchedCuyax.status, 'in_development');
-  assert.equal(untouchedCuyax.downloadUrl, null);
-  assert.equal(untouchedCuyax.version, null);
+  const cuyaraPro = products.find((p) => p.id === 'cuyara-pro')!;
+  const untouchedPro = applyReleaseSnapshotToProduct(cuyaraPro, parsed.snapshot, 'github-live');
+  assert.equal(untouchedPro.status, 'in_development');
+  assert.equal(untouchedPro.downloadUrl, null);
+  assert.equal(untouchedPro.version, null);
 });
 
 test('buildChangelogFromReleases merges live release notes cleanly without duplicate entries', () => {
@@ -273,12 +319,21 @@ test('buildChangelogFromReleases merges live release notes cleanly without dupli
   assert.equal(coreParsed.valid, true);
   if (!coreParsed.valid) return;
 
+  const cuyaxParsed = validateAndParseGitHubRelease('itsmecuya/CUYAX', makeCuyaxReleasePayload());
+  assert.equal(cuyaxParsed.valid, true);
+  if (!cuyaxParsed.valid) return;
+
   const merged = buildChangelogFromReleases(
     products,
-    { 'itsmecuya/CUYARA-Core': coreParsed.snapshot },
+    {
+      'itsmecuya/CUYARA-Core': coreParsed.snapshot,
+      'itsmecuya/CUYAX': cuyaxParsed.snapshot,
+    },
     changelogEntries
   );
 
+  const matchingCuyax100 = merged.filter((entry) => entry.productId === 'cuyax' && entry.version === '1.0.0');
+  assert.equal(matchingCuyax100.length, 1);
   const matchingCore100 = merged.filter((e) => e.productId === 'cuyara-core' && e.version === '1.0.0');
   assert.equal(matchingCore100.length, 1);
   assert.ok(merged.some((e) => e.productId === 'cuyara-lite' && e.version === '1.1.0'));
@@ -295,21 +350,28 @@ test('syncProductReleases respects cache TTL, refreshes when expired, and falls 
     if (url.includes('CUYARA-Core')) {
       return new Response(JSON.stringify(makeCoreReleasePayload()), { status: 200 });
     }
-    return new Response(JSON.stringify(makeLiteHtmlReleasePayload()), { status: 200 });
+    if (url.includes('CUYARA-Lite')) {
+      return new Response(JSON.stringify(makeLiteHtmlReleasePayload()), { status: 200 });
+    }
+    return new Response(JSON.stringify(makeCuyaxReleasePayload()), { status: 200 });
   };
 
   const t0 = 1_700_000_000_000;
   const firstSync = await syncProductReleases(products, { nowMs: t0, fetchFn: mockFetch });
-  assert.equal(fetchCalls, 2);
+  assert.equal(fetchCalls, 3);
   assert.equal(firstSync.errorCount, 0);
   assert.equal(firstSync.usedCache, false);
+  const syncedCuyax = firstSync.products.find((product) => product.id === 'cuyax')!;
+  assert.equal(syncedCuyax.version, '1.0.0');
+  assert.equal(syncedCuyax.versionCode, 35);
+  assert.equal(syncedCuyax.releaseSync?.source, 'github-live');
 
   // Within 15-minute TTL -> 0 additional fetches
   const cachedSync = await syncProductReleases(products, {
     nowMs: t0 + 60_000,
     fetchFn: mockFetch,
   });
-  assert.equal(fetchCalls, 2);
+  assert.equal(fetchCalls, 3);
   assert.equal(cachedSync.usedCache, true);
 
   // Past TTL + API returns 403 rate limit -> falls back transparently to cached snapshot
@@ -321,7 +383,7 @@ test('syncProductReleases respects cache TTL, refreshes when expired, and falls 
     fetchFn: rateLimitedFetch,
   });
   assert.equal(fallbackSync.rateLimited, true);
-  assert.equal(fallbackSync.errorCount, 2);
+  assert.equal(fallbackSync.errorCount, 3);
   assert.equal(fallbackSync.usedCache, true);
   const coreAfterFallback = fallbackSync.products.find((p) => p.id === 'cuyara-core')!;
   assert.equal(coreAfterFallback.version, '1.0.0');
@@ -415,7 +477,7 @@ test('syncProductReleases isolates failures in one product without breaking CUYA
     return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
   };
 
-  const result = await syncProductReleases([...products, thirdApp], {
+  const result = await syncProductReleases([...products.filter((product) => product.githubRepo !== 'itsmecuya/CUYAX'), thirdApp], {
     nowMs: 1_700_500_000_000,
     fetchFn: faultIsolationFetch,
   });

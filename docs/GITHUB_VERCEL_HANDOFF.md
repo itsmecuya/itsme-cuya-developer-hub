@@ -6,11 +6,12 @@ The **ITSME CUYA — Official Developer Hub** web application is a standalone Re
 
 - **CUYARA Core**: `https://github.com/itsmecuya/CUYARA-Core`
 - **CUYARA Lite**: `https://github.com/itsmecuya/CUYARA-Lite`
+- **CUYAX**: `https://github.com/itsmecuya/CUYAX`
 
 Implemented modules:
 - **Pages**: Home (`/`), Product Catalog (`/products`), Product Detail (`/products/:slug`), Download Center (`/downloads`, `/downloads/:slug`, `/downloads?product=...`), Changelog (`/changelog`), Documentation Center (`/docs`, `/docs/:productId`), News & Updates (`/updates`), About Developer (`/about`), and 404 fallback.
-- **Release Sync Engine (`src/utils/githubReleases.ts`, `src/lib/releases.tsx`)**: Fetches `/releases/latest` from public GitHub APIs with 15-minute `localStorage` caching, timeout handling, stale-cache/baseline fallback on rate limits, strict `draft`/`prerelease` exclusion, safe `.apk`/`.sha256` asset matching, and Markdown/HTML release-note sanitization.
-- **Safety & Invariants (`src/utils/catalog.ts`)**: Strict separation of `released` (`CUYARA Core`, `CUYARA Lite`) and `in_development` (`CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`), `isValidHttpsUrl` protocol validation, authoritative `resolveDownloadRequest` guard, and SHA-256 pre-download confirmation modal.
+- **Release Sync Engine (`src/utils/githubReleases.ts`, `src/lib/releases.tsx`)**: Fetches `/releases/latest` from public GitHub APIs with 15-minute `localStorage` caching, timeout handling, stale-cache/baseline fallback on rate limits, strict `draft`/`prerelease` exclusion, safe `.apk` asset matching with support for per-APK and aggregate SHA-256 manifests, and Markdown/HTML release-note sanitization.
+- **Safety & Invariants (`src/utils/catalog.ts`)**: Strict separation of `released` (`CUYARA Core`, `CUYARA Lite`, `CUYAX`) and `in_development` (`CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`), `isValidHttpsUrl` protocol validation, authoritative `resolveDownloadRequest` guard, and SHA-256 pre-download confirmation modal.
 - **Automation Workflow (`.github/workflows/release-sync-deploy.yml`)**: Verifies `npm ci`, `npm run lint`, unit tests, `npm run build`, and triggers `VERCEL_DEPLOY_HOOK_URL` when dispatched or scheduled.
 
 ---
@@ -21,7 +22,7 @@ Implemented modules:
 - **Owner / Organization**: `itsmecuya`
 - **Primary Branch**: `main`
 - **Production URL**: `https://itsme-cuya-hub.vercel.app/`
-- **Scope Boundary**: Dedicated web hub repository only; Android app repositories (`CUYARA-Core`, `CUYARA-Lite`) are untouched.
+- **Scope Boundary**: Dedicated web hub repository only; Android app repositories (`CUYARA-Core`, `CUYARA-Lite`, `CUYAX`) are untouched by the Hub source patch.
 
 ---
 
@@ -35,10 +36,10 @@ The workflow file `.github/workflows/release-sync-deploy.yml` is preconfigured w
 2. **Add Hub Repository Secret**:
    - In GitHub `itsmecuya/itsme-cuya-developer-hub` -> **Settings** -> **Secrets and variables** -> **Actions**.
    - Add a New repository secret named **`VERCEL_DEPLOY_HOOK_URL`** with the Vercel Deploy Hook URL.
-3. **Optional — Auto-Trigger From `CUYARA-Core` & `CUYARA-Lite` Releases**:
+3. **Optional — Auto-Trigger From `CUYARA-Core` & `CUYARA-Lite` Releases (CUYAX workflow already exists)**:
    - Create a fine-grained GitHub Personal Access Token (`DEVELOPER_HUB_DISPATCH_TOKEN`) scoped to `itsmecuya/itsme-cuya-developer-hub` (`Contents: Read and write` or repository dispatch permission) and save it as a secret in `CUYARA-Core` and `CUYARA-Lite`.
    - Add a `release: types: [published]` workflow step from `templates/github-workflows/notify-developer-hub.yml` in each Android repo posting `{"event_type":"product-release-published"}` to `https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches`.
-   - Note: Even without cross-repo dispatch, client browsers sync live GitHub Releases automatically within the 15-minute cache window, and the hub workflow also runs a daily `schedule` + `workflow_dispatch` trigger.
+   - Note: CUYAX has a release-published dispatch workflow. Client browsers also sync live GitHub Releases automatically on provider initialization, using a 15-minute cache window, and the hub workflow also runs a daily `schedule` + `workflow_dispatch` trigger.
 
 ---
 

@@ -244,7 +244,17 @@ export function selectChecksumAsset(
       isValidHttpsUrl(a.browser_download_url)
     );
   });
-  return baseMatch ?? null;
+  if (baseMatch) return baseMatch;
+
+  // Some release pipelines publish one aggregate checksum manifest instead of `<apk>.sha256`.
+  const aggregateManifest = assets.find((a) => {
+    if (!a || typeof a.name !== 'string') return false;
+    return (
+      /^(?:sha256sums|checksums)(?:\.txt|\.sha256|\.sha256sum)$/i.test(a.name.trim()) &&
+      isValidHttpsUrl(a.browser_download_url)
+    );
+  });
+  return aggregateManifest ?? null;
 }
 
 function decodeHtmlEntities(input: string): string {
@@ -443,7 +453,21 @@ export function validateAndParseGitHubRelease(
 
   const checksumAsset = selectChecksumAsset(payload.assets, apkAsset.name);
   const version = normalizeVersionTag(payload.tag_name);
-  const versionCode = extractVersionCodeFromApkName(apkAsset.name, version);
+  const versionCodeFromName = extractVersionCodeFromApkName(apkAsset.name, version);
+  // Some repositories publish APK names without a versionCode suffix (e.g. CUYAX-v1.0.0.apk).
+  // In that case, use an explicit Build N / Version Code N marker from the release title/body.
+  const releaseMetadata = `${payload.name ?? ''}\n${payload.body ?? ''}`;
+  const versionCodeFromRelease = releaseMetadata.match(
+    /\b(?:build|version[\s_-]*code)\s*[:#-]?\s*(\d+)\b/i
+  );
+  const parsedReleaseVersionCode = versionCodeFromRelease
+    ? Number.parseInt(versionCodeFromRelease[1], 10)
+    : null;
+  const versionCode =
+    versionCodeFromName ??
+    (parsedReleaseVersionCode && Number.isSafeInteger(parsedReleaseVersionCode) && parsedReleaseVersionCode > 0
+      ? parsedReleaseVersionCode
+      : null);
   const sha256Checksum = normalizeSha256Digest(apkAsset.digest);
   const publishedDate = formatIsoDateOnly(payload.published_at);
   const { summary, changes } = parseReleaseNotesBody(payload.body);

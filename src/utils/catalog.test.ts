@@ -34,9 +34,8 @@ test('catalog separates exact released and in-development product sets', () => {
   const released = getReleasedProducts(products).map((p) => p.name);
   const inDev = getInDevelopmentProducts(products).map((p) => p.name);
 
-  assert.deepEqual(released, ['CUYARA Core', 'CUYARA Lite']);
+  assert.deepEqual(released, ['CUYARA Core', 'CUYARA Lite', 'CUYAX']);
   assert.deepEqual(inDev, [
-    'CUYAX',
     'CUYARA Pro',
     'Dompet Detective',
     'OURSPACE',
@@ -44,9 +43,22 @@ test('catalog separates exact released and in-development product sets', () => {
   ]);
 });
 
+test('CUYAX catalog entry is a released Android product with the verified v1.0.0 baseline', () => {
+  const cuyax = products.find((product) => product.id === 'cuyax');
+  assert.ok(cuyax);
+  assert.equal(cuyax.status, 'released');
+  assert.equal(cuyax.githubRepo, 'itsmecuya/CUYAX');
+  assert.equal(cuyax.packageName, 'com.cuyax.app');
+  assert.equal(cuyax.version, '1.0.0');
+  assert.equal(cuyax.versionCode, 35);
+  assert.equal(cuyax.downloadUrl, 'https://github.com/itsmecuya/CUYAX/releases/download/v1.0.0/CUYAX-v1.0.0.apk');
+  assert.equal(cuyax.sha256Checksum, '853e6b702e72557e73872f29c332bbef14c467cf7f6d8caf46771902b440c087');
+  assert.equal(canDownloadProduct(cuyax), true);
+});
+
 test('canDownloadProduct strictly blocks in_development products even if a URL is set', () => {
   const unsafeInDev: Product = {
-    ...products[2],
+    ...products.find((product) => product.id === 'cuyara-pro')!,
     status: 'in_development',
     downloadUrl: 'https://example.com/fake.apk',
   };
@@ -85,9 +97,9 @@ test('canDownloadProduct rejects released products without a valid HTTPS URL and
   assert.equal(isValidHttpsUrl('http://github.com'), false);
 });
 
-test('resolveDownloadRequest blocks in_development projects regardless of slug/query casing', () => {
+test('resolveDownloadRequest allows released CUYAX and blocks remaining in_development projects', () => {
   const cuyaxAttempt = resolveDownloadRequest(products, 'cuyax');
-  assert.equal(cuyaxAttempt.status, 'blocked_in_development');
+  assert.equal(cuyaxAttempt.status, 'allowed');
   assert.equal(cuyaxAttempt.product?.name, 'CUYAX');
 
   const proAttempt = resolveDownloadRequest(products, 'CUYARA-PRO');
@@ -109,7 +121,7 @@ test('resolveDownloadRequest blocks in_development projects regardless of slug/q
 test('validateProductCatalog catches invalid in_development downloadUrl', () => {
   const broken: Product[] = [
     {
-      ...products[2],
+      ...products.find((product) => product.id === 'cuyara-pro')!,
       status: 'in_development',
       downloadUrl: 'https://example.com/leak.apk',
     },
@@ -187,8 +199,8 @@ test('createProductRegistration enforces safe registration invariants for new ap
 });
 
 test('filterProducts filters by status and search query', () => {
-  assert.equal(filterProducts(products, { status: 'released' }).length, 2);
-  assert.equal(filterProducts(products, { status: 'in_development' }).length, 5);
+  assert.equal(filterProducts(products, { status: 'released' }).length, 3);
+  assert.equal(filterProducts(products, { status: 'in_development' }).length, 4);
   const dompet = filterProducts(products, { query: 'dompet' });
   assert.equal(dompet.length, 1);
   assert.equal(dompet[0].id, 'dompet-detective');
@@ -253,8 +265,8 @@ test('isAllowedReleaseHostUrl enforces HTTPS and official GitHub hosts only', ()
 test('getProductLifecycleCounts, getProductCategories, and category filter behave accurately', () => {
   const counts = getProductLifecycleCounts(products);
   assert.equal(counts.total, 7);
-  assert.equal(counts.stable, 2);
-  assert.equal(counts.development, 5);
+  assert.equal(counts.stable, 3);
+  assert.equal(counts.development, 4);
   assert.equal(counts.planning, 0);
   assert.equal(counts.testing, 0);
   assert.equal(counts.beta, 0);
@@ -272,13 +284,13 @@ test('getProductLifecycleCounts, getProductCategories, and category filter behav
 
 test('formatSupportStatusText, relatedProductIds integrity, and detectMetadataReleaseConflicts work cleanly', () => {
   assert.equal(formatSupportStatusText(products[0]), 'Active Support');
-  assert.equal(formatSupportStatusText(products[2]), 'Internal Only (Pre-Release)');
+  assert.equal(formatSupportStatusText(products.find((product) => product.id === 'cuyara-pro')!), 'Internal Only (Pre-Release)');
   assert.deepEqual(detectMetadataReleaseConflicts(products[0]), []);
 
   const brokenRelation: Product[] = [
     ...products,
     {
-      ...products[2],
+      ...products.find((product) => product.id === 'cuyara-pro')!,
       id: 'bad-rel-test',
       slug: 'bad-rel-test',
       relatedProductIds: ['bad-rel-test', 'does-not-exist'],
