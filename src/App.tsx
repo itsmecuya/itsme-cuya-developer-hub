@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { MotionConfig, motion } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import { MainLayout } from './layouts/MainLayout';
 import { RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
@@ -16,49 +16,28 @@ import { ProductsPage } from './pages/ProductsPage';
 import { UpdatesPage } from './pages/UpdatesPage';
 
 function HubRoutes() {
-  const { route, pathname } = useRouter();
+  const { route } = useRouter();
 
-  let pageNode;
   switch (route.page) {
     case 'home':
-      pageNode = <HomePage />;
-      break;
+      return <HomePage />;
     case 'products':
-      pageNode = <ProductsPage />;
-      break;
+      return <ProductsPage />;
     case 'product-detail':
-      pageNode = <ProductDetailPage slug={route.slug} />;
-      break;
+      return <ProductDetailPage slug={route.slug} />;
     case 'downloads':
-      pageNode = <DownloadsPage />;
-      break;
+      return <DownloadsPage requestedSlug={route.requestedSlug} />;
     case 'changelog':
-      pageNode = <ChangelogPage />;
-      break;
+      return <ChangelogPage />;
     case 'docs':
-      pageNode = <DocumentationPage initialProductId={route.productId} />;
-      break;
+      return <DocumentationPage initialProductId={route.productId} />;
     case 'updates':
-      pageNode = <UpdatesPage />;
-      break;
+      return <UpdatesPage />;
     case 'about':
-      pageNode = <AboutPage />;
-      break;
+      return <AboutPage />;
     case 'not-found':
-      pageNode = <NotFoundPage path={route.path} />;
-      break;
+      return <NotFoundPage path={route.path} />;
   }
-
-  return (
-    <motion.div
-      key={pathname}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {pageNode}
-    </motion.div>
-  );
 }
 
 export default function App() {

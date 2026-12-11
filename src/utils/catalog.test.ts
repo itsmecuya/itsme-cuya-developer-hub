@@ -10,6 +10,8 @@ import {
   filterUpdates,
   getInDevelopmentProducts,
   getReleasedProducts,
+  isValidHttpsUrl,
+  resolveDownloadRequest,
   searchDocumentation,
   validateProductCatalog,
 } from './catalog';
@@ -58,12 +60,37 @@ test('canDownloadProduct rejects released products without a valid HTTPS URL and
   };
   assert.equal(canDownloadProduct(releasedHttpUrl), false);
 
+  const releasedJavascriptUrl: Product = {
+    ...products[0],
+    status: 'released',
+    downloadUrl: 'javascript:alert(1)',
+  };
+  assert.equal(canDownloadProduct(releasedJavascriptUrl), false);
+
   const releasedHttpsUrl: Product = {
     ...products[0],
     status: 'released',
     downloadUrl: 'https://github.com/itsme-cuya/cuyara-core/releases/download/v1.0.0/cuyara-core.apk',
   };
   assert.equal(canDownloadProduct(releasedHttpsUrl), true);
+  assert.equal(isValidHttpsUrl('https://github.com'), true);
+  assert.equal(isValidHttpsUrl('http://github.com'), false);
+});
+
+test('resolveDownloadRequest blocks in_development projects regardless of slug/query casing', () => {
+  const cuyaxAttempt = resolveDownloadRequest(products, 'cuyax');
+  assert.equal(cuyaxAttempt.status, 'blocked_in_development');
+  assert.equal(cuyaxAttempt.product?.name, 'CUYAX');
+
+  const proAttempt = resolveDownloadRequest(products, 'CUYARA-PRO');
+  assert.equal(proAttempt.status, 'blocked_in_development');
+
+  const corePendingAttempt = resolveDownloadRequest(products, 'cuyara-core');
+  assert.equal(corePendingAttempt.status, 'missing_release_url');
+
+  const unknownAttempt = resolveDownloadRequest(products, 'nonexistent-app');
+  assert.equal(unknownAttempt.status, 'not_found');
+  assert.equal(unknownAttempt.product, null);
 });
 
 test('validateProductCatalog catches invalid in_development downloadUrl', () => {

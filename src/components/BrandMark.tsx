@@ -50,14 +50,13 @@ export function BrandMark({ variant = 'compact' }: BrandMarkProps) {
           />
         ) : (
           <div
-            aria-label="ITSME CUYA official logo slot"
-            className="flex h-10 w-10 shrink-0 items-center justify-center border border-dashed border-[#8B5CF6]/45 bg-[#11121A]"
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#2A2D3D] bg-[#11121A] studio-surface-bevel"
           >
             <svg
               viewBox="0 0 64 64"
               className="h-5 w-5 text-[#8B5CF6]"
               fill="none"
-              aria-hidden="true"
             >
               <rect x="6" y="6" width="52" height="52" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.25" />
               <path d="M22 20V44M42 20H30C27.7909 20 26 21.7909 26 24V40C26 42.2091 27.7909 44 30 44H42" stroke="#F5F5F7" strokeWidth="2.2" />
@@ -67,12 +66,10 @@ export function BrandMark({ variant = 'compact' }: BrandMarkProps) {
 
         <div className="min-w-0">
           <p className="text-xs font-medium text-[#F5F5F7]">
-            {developerProfile.brandName} Identity Mark
+            {developerProfile.brandName} · Official Studio
           </p>
-          <p className="mt-0.5 font-mono text-[11px] text-[#71717A] truncate">
-            {hasRealLogo
-              ? `${developerProfile.name} · ${developerProfile.username}`
-              : developerProfile.brandLogoSlot.recommendedPath}
+          <p className="mt-0.5 font-mono text-[11px] text-[#A1A1AA] truncate">
+            {developerProfile.name} · {developerProfile.username}
           </p>
         </div>
       </div>
@@ -84,10 +81,10 @@ export function BrandMark({ variant = 'compact' }: BrandMarkProps) {
     <div className="flex flex-col justify-between gap-6 border-t border-b border-[#1F212D] py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#71717A]">
-          Studio Identity Mark
+          Studio Identity
         </span>
         <span className="font-mono text-[11px] text-[#A1A1AA]">
-          {hasRealLogo ? 'Active Asset' : 'Awaiting Official SVG / PNG'}
+          {developerProfile.role}
         </span>
       </div>
 
@@ -102,14 +99,13 @@ export function BrandMark({ variant = 'compact' }: BrandMarkProps) {
           />
         ) : (
           <div
-            aria-label="ITSME CUYA official logo slot"
-            className="relative flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-[#8B5CF6]/50 bg-[#11121A]"
+            aria-hidden="true"
+            className="relative flex h-16 w-16 shrink-0 items-center justify-center border border-[#2A2D3D] bg-[#11121A] studio-surface-bevel"
           >
             <svg
               viewBox="0 0 64 64"
               className="h-9 w-9 text-[#8B5CF6]"
               fill="none"
-              aria-hidden="true"
             >
               <rect x="6" y="6" width="52" height="52" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.25" />
               <path d="M22 20V44M42 20H30C27.7909 20 26 21.7909 26 24V40C26 42.2091 27.7909 44 30 44H42" stroke="#F5F5F7" strokeWidth="2" />
@@ -129,11 +125,9 @@ export function BrandMark({ variant = 'compact' }: BrandMarkProps) {
         </div>
       </div>
 
-      {!hasRealLogo && (
-        <p className="font-mono text-[11px] text-[#71717A] break-words">
-          Drop asset at: <span className="text-[#A1A1AA]">{developerProfile.brandLogoSlot.recommendedPath}</span>
-        </p>
-      )}
+      <p className="text-xs leading-relaxed text-[#71717A]">
+        Official hub for Android applications, release binaries, documentation, and product history.
+      </p>
     </div>
   );
 }

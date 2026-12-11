@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image as ImageIcon, Maximize2 } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 import type { Product, ProductScreenshot } from '../types/hub';
 import { ProductLogoSlot } from './ProductAssetSlots';
 import { StatusLabel } from './StatusLabel';
@@ -8,14 +8,14 @@ interface AndroidDeviceFrameProps {
   product: Product;
   /** Optional specific screenshot to render; defaults to first screenshot if available */
   screenshot?: ProductScreenshot;
-  /** Compact variant fits inside split hero / secondary stage; standard fits flagship & detail hero */
+  /** Compact variant fits inside split hero; standard fits flagship & detail hero */
   size?: 'compact' | 'standard';
   onInspectScreenshot?: (shot: ProductScreenshot) => void;
 }
 
 /**
- * Precision-framed Android device shell for displaying real app screenshots
- * or an honest architectural display slot when official screenshots are not yet supplied.
+ * Precision-framed Android hardware shell for displaying verified product screenshots
+ * or an intentional studio identity display when screenshots have not yet been published.
  */
 export function AndroidDeviceFrame({
   product,
@@ -51,14 +51,14 @@ export function AndroidDeviceFrame({
           {/* Punch-hole camera & minimal status header */}
           <div className="flex items-center justify-between border-b border-[#171922] px-4 py-2.5">
             <span className="font-mono text-[10px] tracking-tight text-[#71717A]">
-              Android
+              {product.platform}
             </span>
             <span
               aria-hidden="true"
               className="h-2 w-2 rounded-full border border-[#272937] bg-[#14161F]"
             />
             <span className="font-mono text-[10px] tracking-tight text-[#71717A]">
-              {product.version ? `v${product.version}` : 'Slot'}
+              {product.version ? `v${product.version}` : product.status === 'released' ? 'Released' : 'Preview'}
             </span>
           </div>
 
@@ -83,35 +83,41 @@ export function AndroidDeviceFrame({
               )}
             </div>
           ) : (
-            /* Honest Display Slot (never renders fake UI widgets or fabricated metrics) */
-            <div className="flex flex-1 flex-col justify-between p-4">
+            /* Intentional Architectural Identity Display (no fake UI chrome, no raw paths) */
+            <div className="studio-grid-bg flex flex-1 flex-col justify-between p-4">
               <div className="flex items-center justify-between gap-2">
                 <ProductLogoSlot product={product} size="sm" />
                 <StatusLabel status={product.status} />
               </div>
 
               <div className="my-auto py-4">
-                <p className="font-display text-base font-semibold tracking-tight text-[#F5F5F7]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+                  ITSME CUYA
+                </p>
+                <p className="mt-1.5 font-display text-lg font-bold tracking-tight text-[#F5F5F7]">
                   {product.name}
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">
                   {product.category}
                 </p>
 
-                <div className="mt-5 space-y-1.5 border-t border-b border-dashed border-[#252736] py-3">
-                  <div className="flex items-center gap-2 text-[#71717A]">
-                    <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="font-mono text-[10px]">Official Screenshot Slot</span>
+                <div className="mt-6 space-y-2 border-t border-[#1C1E2A] pt-3.5">
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-[#71717A]">Platform</span>
+                    <span className="font-mono text-[#D4D4D8]">{product.platform}</span>
                   </div>
-                  <p className="font-mono text-[10px] leading-relaxed text-[#71717A] break-words">
-                    screenshots/{product.slug}/01.png
-                  </p>
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-[#71717A]">Release Status</span>
+                    <span className="font-mono text-[#D4D4D8]">
+                      {product.status === 'released' ? 'Published' : 'Active Build'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               <div className="flex flex-col items-center gap-2 border-t border-[#171922] pt-3">
                 <span className="font-mono text-[10px] text-[#71717A]">
-                  {product.status === 'released' ? 'Release Track' : 'Development Track'}
+                  {product.status === 'released' ? 'Official Edition' : 'In Engineering'}
                 </span>
                 <span
                   aria-hidden="true"

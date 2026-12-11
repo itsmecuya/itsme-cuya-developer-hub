@@ -198,8 +198,8 @@ export function AboutPage() {
                   {developerProfile.contactEmail}
                 </a>
               ) : (
-                <p className="mt-2.5 font-mono text-xs text-[#A1A1AA]">
-                  Contact email slot (configured in src/data/developer.ts)
+                <p className="mt-2.5 text-xs text-[#A1A1AA]">
+                  Official contact address unpublished
                 </p>
               )}
             </div>
@@ -219,7 +219,8 @@ export function AboutPage() {
                   </a>
                 ) : (
                   <p className="mt-2.5 font-mono text-xs text-[#A1A1AA]">
-                    {social.handleOrDisplay}
+                    {social.handleOrDisplay}{' '}
+                    <span className="font-sans text-[#71717A]">· Unpublished</span>
                   </p>
                 )}
               </div>

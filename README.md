@@ -2,44 +2,56 @@
 
 Official Developer Hub for **ITSME CUYA**, maintained by **Surya Alfarizky (`@itsme.cuya`)** — a centralized hub for product showcase, Android APK release distribution, centralized changelogs, product documentation, and official announcements.
 
+- **Production Domain**: `https://itsme-cuya-hub.vercel.app/`
+- **Target Repository**: `itsmecuya/itsme-cuya-developer-hub` (`main`)
+
 ---
 
 ## Tech Stack
 
 - **Framework**: React 19 + TypeScript
-- **Build Tool**: Vite
+- **Build Tool**: Vite 8 (with vendor chunk splitting via Rolldown)
 - **Styling**: Tailwind CSS v4
-- **Icons**: Lucide React
-- **Deployment Target**: Vercel Hobby (static SPA with `vercel.json` rewrites)
+- **Icons & Motion**: Lucide React + Motion
+- **Deployment Target**: Vercel Hobby (`vercel.json` SPA rewrites + security headers)
 
 ---
 
 ## Project Architecture
 
 ```text
-src/
-├── components/     # Reusable UI modules (BrandMark, ProductAssetSlots, DownloadConfirmationModal, etc.)
-├── data/           # Single source of truth for products, developer profile, changelog, docs, updates
-├── layouts/        # MainLayout (header navigation, mobile drawer, footer)
-├── lib/            # Client-side History API router & per-route SEO metadata synchronization
-├── pages/          # Home, Products, ProductDetail, Downloads, Changelog, Documentation, Updates, About
-├── types/          # Shared TypeScript interfaces (src/types/hub.ts)
-└── utils/          # Pure validation, filtering, search, route parsing, and unit tests
 public/
+├── robots.txt          # Crawler directives + sitemap declaration
+├── sitemap.xml         # Canonical route index for itsme-cuya-hub.vercel.app
 └── assets/
-    ├── branding/   # Drop official ITSME CUYA SVG/PNG mark here
-    ├── logos/      # Drop official product logos here
-    └── screenshots/# Drop official product screenshots here
+    ├── branding/       # Official ITSME CUYA SVG/PNG mark
+    ├── icons/          # Studio and system UI icons
+    ├── illustrations/  # Optional product diagrams
+    ├── logos/          # Official product logos
+    └── screenshots/    # Official product screenshots (cuyara-core/, cuyara-lite/, ...)
+src/
+├── components/         # Reusable UI modules (BrandMark, ProductAssetSlots, DownloadConfirmationModal, etc.)
+├── data/               # Single source of truth for products, developer profile, changelog, docs, updates
+├── layouts/            # MainLayout (sticky studio header, mobile drawer, footer)
+├── lib/                # History API router + per-route canonical, OpenGraph, and JSON-LD synchronization
+├── pages/              # Home, Products, ProductDetail, Downloads, Changelog, Documentation, Updates, About, NotFound
+├── types/              # Shared TypeScript interfaces (src/types/hub.ts)
+└── utils/              # Pure validation, download guard, search, route parsing, and unit tests
+docs/
+├── ASSET_GUIDE.md             # Guide for publishing real logos, screenshots, APKs, and links
+├── PROJECT_STATUS.md          # Honest status ledger of engineering vs pending external assets
+├── GITHUB_VERCEL_HANDOFF.md   # GitHub Sync and Vercel Hobby deployment checklist
+└── EXECUTION_CHECKPOINT.md    # Full phased execution and verification checkpoint
 ```
 
 ---
 
 ## Local Development
 
-Install dependencies:
+Install dependencies cleanly from lockfile:
 
 ```bash
-npm install
+npm ci
 ```
 
 Start the development server on port `3000`:
@@ -74,65 +86,19 @@ npm run preview
 
 ---
 
-## GitHub Setup (Dedicated Repository)
+## Safety & Download Guard
 
-Keep this website in its own repository, separate from all Android application repositories:
+All catalog entries live in `src/data/products.ts` and are validated by `src/utils/catalog.ts`:
 
-```bash
-git init -b main
-git add .
-git commit -m "chore: initialize ITSME CUYA Developer Hub"
-git remote add origin https://github.com/<your-username>/itsme-cuya-developer-hub.git
-git push -u origin main
-```
+- **Released Products**: `CUYARA Core`, `CUYARA Lite`
+- **In-Development Products**: `CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`
+- **Strict Download Guard**: `resolveDownloadRequest` and `canDownloadProduct` enforce that `in_development` products can never unlock APK downloads via UI cards, direct `/downloads/:slug` URLs, or query strings (`/downloads?product=...`). Only `released` products with valid `https://` release URLs unlock the download confirmation modal.
 
 ---
 
-## Vercel Hobby Deployment
+## Documentation Index
 
-This project is pre-configured for **Vercel Hobby** via `vercel.json` (SPA fallback rewrites + security headers).
-
-1. Sign in to [Vercel](https://vercel.com) and click **Add New → Project**.
-2. Import your `itsme-cuya-developer-hub` GitHub repository.
-3. Confirm build settings (automatically detected from `vercel.json`):
-   - **Framework Preset**: Vite
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-4. Click **Deploy**.
-5. Your hub will be published on a default `*.vercel.app` domain. Every subsequent push to `main` automatically triggers a new production deployment.
-
----
-
-## Content Management Guide
-
-All content is managed from centralized files under `src/data/` without creating new page components.
-
-### 1. Adding or Updating a Product (`src/data/products.ts`)
-
-Add a new `Product` entry to the `products` array:
-
-- `status`: `'released'` or `'in_development'`
-- **Important Safety Rule**: Products with `status: 'in_development'` are automatically blocked from the Download Center and never show active APK download buttons.
-- Only populate `downloadUrl` and `githubReleaseUrl` with verified `https://` URLs once an official APK release exists.
-
-### 2. Adding Brand & Product Assets (`public/assets/`)
-
-- **Brand Logo**: Place your official mark at `public/assets/branding/itsme-cuya-logo.svg` and set `brandLogoSlot.assetUrl: '/assets/branding/itsme-cuya-logo.svg'` in `src/data/developer.ts`.
-- **Product Logo**: Place product icons under `public/assets/logos/<product-slug>.png` and set `logo.assetUrl: '/assets/logos/<product-slug>.png'` in `src/data/products.ts`.
-- **Screenshots**: Place screenshots under `public/assets/screenshots/<product-slug>/` and append objects to the product's `screenshots` array.
-
-### 3. Publishing Changelogs (`src/data/changelog.ts`)
-
-Append a `ChangelogEntry` object using the standard sections: `Added`, `Changed`, `Fixed`, `Removed`, `Security`.
-
-### 4. Extending Product Documentation (`src/data/documentation.ts`)
-
-Add section overrides inside `productSpecificDocs` keyed by `productId` (`getting-started`, `installation`, `setup-guide`, `user-guide`, `features`, `faq`, `troubleshooting`, `release-notes`).
-
-### 5. Publishing News & Announcements (`src/data/updates.ts`)
-
-Append an `UpdatePost` object under one of the official categories (`Product Announcements`, `Development Updates`, `New Releases`, `Maintenance Notices`, `Important Information`).
-
-### 6. Updating Developer Profile & Links (`src/data/developer.ts`)
-
-Update `contactEmail` and `socialLinks` URLs in `src/data/developer.ts`.
+- **[Asset & Release Publishing Guide](docs/ASSET_GUIDE.md)** — How to add real logos, screenshots, APK URLs, SHA-256 checksums, and social profile URLs.
+- **[Project Status Ledger](docs/PROJECT_STATUS.md)** — Verified status of all engineering modules and pending external assets.
+- **[GitHub & Vercel Handoff](docs/GITHUB_VERCEL_HANDOFF.md)** — Dedicated repository setup and Vercel Hobby deployment steps.
+- **[Execution Checkpoint](docs/EXECUTION_CHECKPOINT.md)** — Complete phased execution report and QA results.

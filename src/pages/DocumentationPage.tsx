@@ -242,9 +242,8 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
 
             {currentSection.isPendingProductDetails && (
               <div className="mt-8 border-t border-b border-dashed border-[#2A2D3D] py-3.5 text-xs text-[#A1A1AA]">
-                Documentation slot active: extend product-specific copy in{' '}
-                <span className="font-mono text-[#F5F5F7]">src/data/documentation.ts</span>{' '}
-                for <span className="font-mono text-[#F5F5F7]">{resolvedProduct.id}</span>.
+                Technical reference for <span className="text-[#F5F5F7]">{resolvedProduct.name}</span>{' '}
+                will expand automatically as detailed feature specifications and release notes are published.
               </div>
             )}
 

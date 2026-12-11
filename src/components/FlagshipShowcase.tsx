@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Download, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Download } from 'lucide-react';
 import { Link } from '../lib/router';
 import type { Product } from '../types/hub';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
@@ -57,21 +57,22 @@ export function FlagshipShowcase({
                   <div className="studio-grid-bg flex aspect-[16/10] flex-col justify-between border border-[#1F212D] bg-[#0B0B10] p-5">
                     <div className="flex items-center justify-between text-[11px] font-mono text-[#71717A]">
                       <span>{product.platform}</span>
-                      <span>{product.version ? `v${product.version}` : 'Slot Ready'}</span>
+                      <span>{product.version ? `v${product.version}` : 'Edition Profile'}</span>
                     </div>
                     <div className="my-auto py-3">
-                      <div className="flex items-center gap-2 text-[#A1A1AA]">
-                        <ImageIcon className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
-                        <span className="text-xs font-medium text-[#F5F5F7]">
-                          Horizontal Interface Preview Slot
-                        </span>
-                      </div>
-                      <p className="mt-1.5 font-mono text-[11px] text-[#71717A] break-all">
-                        public/assets/screenshots/{product.slug}/01.png
+                      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+                        CUYARA Suite
+                      </p>
+                      <p className="mt-1.5 font-display text-xl font-bold tracking-tight text-[#F5F5F7]">
+                        {product.name}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                        {product.tagline}
                       </p>
                     </div>
-                    <div className="border-t border-[#1F212D] pt-2.5 font-mono text-[10px] text-[#71717A]">
-                      Streamlined footprint architecture
+                    <div className="flex items-center justify-between border-t border-[#1F212D] pt-2.5 font-mono text-[10px] text-[#71717A]">
+                      <span>Streamlined Footprint</span>
+                      <span>Official Release</span>
                     </div>
                   </div>
                 )}
@@ -197,7 +198,7 @@ export function FlagshipShowcase({
               <div>
                 <dt className="text-[#71717A]">Latest Version</dt>
                 <dd className="mt-1.5 font-mono tabular-nums text-[#F5F5F7]">
-                  {product.version ? `v${product.version}` : 'Pending metadata'}
+                  {product.version ? `v${product.version}` : 'Pending release'}
                 </dd>
               </div>
               <div>

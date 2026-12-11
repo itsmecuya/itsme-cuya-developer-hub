@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -21,6 +21,7 @@ import {
   canDownloadProduct,
   findProductBySlugOrId,
   hasGitHubReleaseUrl,
+  isValidHttpsUrl,
 } from '../utils/catalog';
 import { buildDocsPath } from '../utils/routes';
 
@@ -33,6 +34,17 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [activeScreenshot, setActiveScreenshot] = useState<ProductScreenshot | null>(null);
 
+  useEffect(() => {
+    if (!activeScreenshot) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveScreenshot(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeScreenshot]);
+
   if (!product) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8">
@@ -42,7 +54,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
             Product Not Found
           </h1>
           <p className="mt-2 text-sm text-[#A1A1AA]">
-            No product matches "{slug}" in the central catalog.
+            No product matches "{slug}" in the ITSME CUYA directory.
           </p>
           <Link
             to="/products"
@@ -61,6 +73,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   );
   const downloadable = canDownloadProduct(product);
   const hasGithubRelease = hasGitHubReleaseUrl(product);
+  const hasValidRepo = isValidHttpsUrl(product.repositoryUrl);
   const isReleased = product.status === 'released';
 
   const specRows: { label: string; value: string; mono?: boolean }[] = [
@@ -146,7 +159,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                         In Development — Public APK Unavailable
                       </p>
                       <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#A1A1AA]">
-                        {product.name} is currently in active development. Official release binaries and download actions are disabled until graduation to Released status.
+                        {product.name} is currently in active development. Official release binaries and download actions remain disabled until graduation to Released status.
                       </p>
                     </div>
                   </div>
@@ -159,7 +172,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                       <p className="mt-1 text-xs text-[#A1A1AA]">
                         {product.version
                           ? `Latest build v${product.version}`
-                          : 'Release package URL pending catalog configuration'}
+                          : 'Release package pending publication'}
                       </p>
                     </div>
 
@@ -174,8 +187,8 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                           <span>Download APK</span>
                         </button>
                       ) : (
-                        <span className="border border-dashed border-[#2A2D3D] bg-[#11121A] px-3.5 py-2 text-xs text-[#A1A1AA]">
-                          APK URL Pending
+                        <span className="border border-[#272937] bg-[#11121A] px-3.5 py-2 text-xs text-[#A1A1AA]">
+                          APK Package Pending
                         </span>
                       )}
 
@@ -209,9 +222,9 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                     <span>Changelog</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
-                  {product.repositoryUrl && (
+                  {hasValidRepo && (
                     <a
-                      href={product.repositoryUrl}
+                      href={product.repositoryUrl!}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-[#A1A1AA] hover:text-[#F5F5F7]"
@@ -279,7 +292,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 </ul>
               ) : (
                 <p className="mt-2.5 text-sm text-[#71717A]">
-                  Verified feature specifications for {product.name} are pending entry in the centralized product catalog (`src/data/products.ts`).
+                  Verified feature documentation for {product.name} will be published here once confirmed for public release.
                 </p>
               )}
             </div>
@@ -301,7 +314,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
           <span className="font-mono text-xs text-[#71717A]">
             {product.screenshots.length > 0
               ? `${product.screenshots.length} official screenshots`
-              : 'Visual asset slots ready for official screenshots'}
+              : 'No screenshots published yet'}
           </span>
         </div>
 
@@ -322,7 +335,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
               Technical Metadata
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[#A1A1AA]">
-              Package identifiers, target architecture, and verification metadata synchronized from the central product registry.
+              Package identifiers, target architecture, and verification details published for {product.name}.
             </p>
           </div>
 
@@ -398,6 +411,22 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                     <p className="mt-2 text-sm text-[#A1A1AA]">{item.summary}</p>
                   </div>
                 ))}
+                {product.versionHistory.length === 0 &&
+                  productChangelog.map((entry) => (
+                    <div key={entry.id} className="py-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold text-[#F5F5F7] tabular-nums">
+                          v{entry.version}
+                        </span>
+                        <span className="font-mono text-xs text-[#71717A] tabular-nums">
+                          {entry.date}
+                        </span>
+                      </div>
+                      {entry.summary && (
+                        <p className="mt-2 text-sm text-[#A1A1AA]">{entry.summary}</p>
+                      )}
+                    </div>
+                  ))}
               </div>
             )}
           </div>
@@ -416,9 +445,13 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
           role="dialog"
           aria-modal="true"
           aria-label={activeScreenshot.alt}
+          onClick={() => setActiveScreenshot(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
         >
-          <div className="relative w-full max-w-4xl border border-[#272937] bg-[#13141C]">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl border border-[#272937] bg-[#13141C]"
+          >
             <div className="flex items-center justify-between border-b border-[#1F212D] px-4 py-3">
               <p className="text-sm font-medium text-[#F5F5F7]">
                 {activeScreenshot.caption ?? activeScreenshot.alt}

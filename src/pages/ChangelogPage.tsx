@@ -115,7 +115,7 @@ export function ChangelogPage() {
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#A1A1AA]">
                 {changelogEntries.length === 0
-                  ? 'No release changelogs have been published yet. Verified version entries added to src/data/changelog.ts will appear here automatically without fabricating placeholder history.'
+                  ? 'No release changelogs have been published yet. Verified version histories for released ITSME CUYA applications will appear here once published.'
                   : 'No changelog records match the selected application and category filter.'}
               </p>
               {(selectedProductId !== 'all' || selectedCategory !== 'all') && (

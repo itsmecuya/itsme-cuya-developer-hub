@@ -2,7 +2,7 @@ export type AppRoute =
   | { page: 'home' }
   | { page: 'products' }
   | { page: 'product-detail'; slug: string }
-  | { page: 'downloads' }
+  | { page: 'downloads'; requestedSlug?: string }
   | { page: 'changelog' }
   | { page: 'docs'; productId?: string }
   | { page: 'updates' }
@@ -50,6 +50,13 @@ export function parseRoute(pathname: string): AppRoute {
   }
   if (path === '/downloads') {
     return { page: 'downloads' };
+  }
+  if (path.startsWith('/downloads/')) {
+    const requestedSlug = decodeURIComponent(path.slice('/downloads/'.length)).trim();
+    if (requestedSlug && !requestedSlug.includes('/')) {
+      return { page: 'downloads', requestedSlug };
+    }
+    return { page: 'not-found', path };
   }
   if (path === '/changelog') {
     return { page: 'changelog' };
@@ -106,7 +113,9 @@ export function getRouteMeta(route: AppRoute, productName?: string): RouteMeta {
       };
     case 'downloads':
       return {
-        title: 'Download Center — ITSME CUYA',
+        title: productName
+          ? `${productName} Download — ITSME CUYA`
+          : 'Download Center — ITSME CUYA',
         description:
           'Official Android APK distribution center for released ITSME CUYA applications with version and source verification.',
       };

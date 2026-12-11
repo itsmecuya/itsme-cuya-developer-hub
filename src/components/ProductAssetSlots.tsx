@@ -37,8 +37,7 @@ export function ProductLogoSlot({ product, size = 'md' }: ProductLogoSlotProps) 
 
   return (
     <div
-      title={`Logo slot: ${product.logo.recommendedPath}`}
-      aria-label={`${product.name} logo asset slot`}
+      aria-label={`${product.name} emblem`}
       className={`${dimensions} shrink-0 border border-[#262838] bg-[#11121A] flex items-center justify-center font-mono font-semibold tracking-tight text-[#C4B5FD]/90 studio-surface-bevel`}
     >
       {product.logo.monogram}
@@ -56,21 +55,18 @@ export function ScreenshotGallery({ product, onSelectScreenshot }: ScreenshotGal
 
   if (product.screenshots.length === 0) {
     return (
-      <div className="grid grid-cols-1 gap-px border border-[#1F212D] bg-[#1F212D] sm:grid-cols-3">
-        {[1, 2, 3].map((slotIndex) => (
-          <div
-            key={slotIndex}
-            className="flex aspect-[16/10] flex-col items-center justify-center bg-[#0D0E14] px-5 text-center"
-          >
-            <ImageIcon className="mb-2.5 h-4 w-4 text-[#71717A]" aria-hidden="true" />
-            <p className="text-xs font-medium text-[#A1A1AA]">
-              Screenshot Slot 0{slotIndex}
+      <div className="border-t border-b border-[#1F212D] py-8">
+        <div className="flex items-start gap-3">
+          <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A]" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-medium text-[#F5F5F7]">
+              Official Interface Gallery Pending
             </p>
-            <p className="mt-1 font-mono text-[11px] text-[#71717A] break-all">
-              public/assets/screenshots/{product.slug}/0{slotIndex}.png
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#A1A1AA]">
+              Verified screenshots for {product.name} will appear here once published by the studio. No simulated or placeholder interface captures are shown.
             </p>
           </div>
-        ))}
+        </div>
       </div>
     );
   }

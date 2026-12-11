@@ -1,23 +1,40 @@
-import { useState } from 'react';
-import { Download, ExternalLink, Info, ShieldCheck } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, ExternalLink, Info, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { DownloadConfirmationModal } from '../components/DownloadConfirmationModal';
 import { ProductLogoSlot } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
 import { products } from '../data/products';
-import { Link } from '../lib/router';
+import { Link, useRouter } from '../lib/router';
 import type { Product } from '../types/hub';
 import {
   canDownloadProduct,
   getInDevelopmentProducts,
   getReleasedProducts,
   hasGitHubReleaseUrl,
+  resolveDownloadRequest,
 } from '../utils/catalog';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
 
-export function DownloadsPage() {
+interface DownloadsPageProps {
+  requestedSlug?: string;
+}
+
+export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
+  const { search } = useRouter();
   const releasedProducts = getReleasedProducts(products);
   const inDevProducts = getInDevelopmentProducts(products);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  const targetSlug = useMemo(() => {
+    if (requestedSlug) return requestedSlug;
+    const params = new URLSearchParams(search);
+    return params.get('product') ?? params.get('app') ?? params.get('slug') ?? undefined;
+  }, [requestedSlug, search]);
+
+  const directResolution = useMemo(() => {
+    if (!targetSlug) return null;
+    return resolveDownloadRequest(products, targetSlug);
+  }, [targetSlug]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -44,6 +61,46 @@ export function DownloadsPage() {
           </p>
         </div>
       </header>
+
+      {/* Authoritative Direct-Route & Query-Param Download Guard Notice */}
+      {directResolution && directResolution.status !== 'allowed' && (
+        <section
+          role="status"
+          aria-live="polite"
+          className="mt-8 border-t border-b border-[#272937] bg-[#13141C] px-5 py-5 studio-surface-bevel"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5CF6]" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-[#F5F5F7]">
+                  {directResolution.status === 'blocked_in_development'
+                    ? `${directResolution.product.name} — Public Download Unavailable (In Development)`
+                    : directResolution.status === 'missing_release_url'
+                      ? `${directResolution.product.name} — Release Package Pending`
+                      : `Unknown Release Target "${targetSlug}"`}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                  {directResolution.status === 'blocked_in_development'
+                    ? 'Direct APK downloads are strictly blocked for projects in active development. Public builds are only unlocked after graduation to Released status.'
+                    : directResolution.status === 'missing_release_url'
+                      ? 'This product is marked Released, and its verified APK package link will appear here as soon as the release binary is published.'
+                      : 'The requested product identifier does not match an active release in the ITSME CUYA distribution ledger.'}
+                </p>
+              </div>
+            </div>
+
+            {directResolution.product && (
+              <Link
+                to={buildProductPath(directResolution.product.slug)}
+                className="text-xs font-medium text-[#C4B5FD] hover:text-[#F5F5F7] whitespace-nowrap shrink-0"
+              >
+                Inspect {directResolution.product.name} →
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Released Applications Distribution Manifest */}
       <section aria-labelledby="released-downloads-heading" className="mt-14">
@@ -139,7 +196,7 @@ export function DownloadsPage() {
                       </h4>
                       <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#A1A1AA]">
                         {product.releaseNotes ??
-                          'Release notes will appear here once package release metadata is populated in src/data/products.ts.'}
+                          `Official release notes for ${product.name} will be published alongside the signed distribution package.`}
                       </p>
                     </div>
 
@@ -165,8 +222,8 @@ export function DownloadsPage() {
                         <span>Download APK</span>
                       </button>
                     ) : (
-                      <span className="border border-dashed border-[#2A2D3D] bg-[#11121A] px-4 py-2.5 text-xs text-[#A1A1AA]">
-                        Official APK link not yet published in catalog
+                      <span className="border border-[#272937] bg-[#11121A] px-4 py-2.5 text-xs text-[#A1A1AA]">
+                        Official APK package pending release
                       </span>
                     )}
 

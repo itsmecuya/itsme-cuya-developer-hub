@@ -182,7 +182,7 @@ export function MainLayout({ children }: MainLayoutProps) {
                       </a>
                     ) : (
                       <span className="font-mono text-xs text-[#71717A]">
-                        {social.handleOrDisplay}
+                        {social.handleOrDisplay} · Unpublished
                       </span>
                     )}
                   </li>

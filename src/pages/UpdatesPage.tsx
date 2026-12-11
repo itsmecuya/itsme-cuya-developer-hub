@@ -72,8 +72,7 @@ export function UpdatesPage() {
             No Announcements in "{selectedCategory}"
           </h2>
           <p className="mt-2 max-w-xl text-sm text-[#A1A1AA]">
-            There are currently no published entries under this category. Add announcements in{' '}
-            <span className="font-mono text-[#F5F5F7]">src/data/updates.ts</span>.
+            There are currently no published studio announcements under this category.
           </p>
           <button
             type="button"

@@ -47,7 +47,7 @@ export const developerProfile: DeveloperProfile = {
     },
   ],
   brandLogoSlot: {
-    // Drop your official ITSME CUYA SVG/PNG logo in public/assets/branding/itsme-cuya-logo.svg and set assetUrl here.
+    // Drop official ITSME CUYA SVG/PNG logo in public/assets/branding/itsme-cuya-logo.svg and set assetUrl here.
     assetUrl: null,
     recommendedPath: 'public/assets/branding/itsme-cuya-logo.svg',
   },
@@ -56,19 +56,19 @@ export const developerProfile: DeveloperProfile = {
     {
       id: 'github',
       label: 'GitHub',
-      handleOrDisplay: '@itsme.cuya (Repository URL pending)',
+      handleOrDisplay: '@itsme.cuya',
       url: null,
     },
     {
       id: 'instagram',
       label: 'Instagram',
-      handleOrDisplay: '@itsme.cuya (Profile URL pending)',
+      handleOrDisplay: '@itsme.cuya',
       url: null,
     },
     {
       id: 'x',
       label: 'X / Twitter',
-      handleOrDisplay: '@itsme.cuya (Profile URL pending)',
+      handleOrDisplay: '@itsme.cuya',
       url: null,
     },
   ],

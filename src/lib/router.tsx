@@ -1,67 +1,172 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { developerProfile } from '../data/developer';
 import { products } from '../data/products';
+import type { Product } from '../types/hub';
 import { findProductBySlugOrId } from '../utils/catalog';
 import { type AppRoute, getRouteMeta, normalizePathname, parseRoute } from '../utils/routes';
 
 interface RouterContextValue {
   pathname: string;
+  search: string;
   route: AppRoute;
   navigate: (to: string) => void;
 }
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
+function upsertMeta(selector: string, attrName: 'name' | 'property', attrVal: string, content: string) {
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrVal);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function buildStructuredData(route: AppRoute, canonicalUrl: string, product?: Product) {
+  if (route.page === 'product-detail' && product) {
+    const schema: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: product.name,
+      operatingSystem: product.platform,
+      applicationCategory: product.category,
+      description: product.description,
+      url: canonicalUrl,
+      author: {
+        '@type': 'Person',
+        name: developerProfile.name,
+        alternateName: developerProfile.username,
+      },
+    };
+    if (product.version) {
+      schema.softwareVersion = product.version;
+    }
+    return schema;
+  }
+
+  if (route.page === 'about') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ProfilePage',
+      url: canonicalUrl,
+      mainEntity: {
+        '@type': 'Person',
+        name: developerProfile.name,
+        alternateName: developerProfile.username,
+        jobTitle: developerProfile.role,
+        description: developerProfile.bio,
+      },
+    };
+  }
+
+  if (route.page === 'products') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Product Catalog — ITSME CUYA',
+      url: canonicalUrl,
+      description: 'Official catalog of Released and In-Development Android software by ITSME CUYA.',
+    };
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: developerProfile.brandName,
+    alternateName: 'ITSME CUYA Official Developer Hub',
+    url: canonicalUrl,
+    description: developerProfile.hubSubtitle,
+    creator: {
+      '@type': 'Person',
+      name: developerProfile.name,
+      alternateName: developerProfile.username,
+    },
+  };
+}
+
 export function RouterProvider({ children }: { children: React.ReactNode }) {
-  const [pathname, setPathname] = useState<string>(() =>
-    typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
-  );
+  const [locationState, setLocationState] = useState<{ pathname: string; search: string }>(() => ({
+    pathname: typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/',
+    search: typeof window !== 'undefined' ? window.location.search : '',
+  }));
 
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(normalizePathname(window.location.pathname));
+      setLocationState({
+        pathname: normalizePathname(window.location.pathname),
+        search: window.location.search,
+      });
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const route = useMemo(() => parseRoute(pathname), [pathname]);
+  const route = useMemo(() => parseRoute(locationState.pathname), [locationState.pathname]);
 
   const navigate = useCallback((to: string) => {
-    const nextPath = normalizePathname(to);
+    const [rawPath, rawSearch] = to.split('?');
+    const nextPath = normalizePathname(rawPath);
+    const nextSearch = rawSearch ? `?${rawSearch.split('#')[0]}` : '';
     if (typeof window !== 'undefined') {
-      if (normalizePathname(window.location.pathname) !== nextPath) {
-        window.history.pushState({}, '', nextPath);
+      const currentFull = `${normalizePathname(window.location.pathname)}${window.location.search}`;
+      const targetFull = `${nextPath}${nextSearch}`;
+      if (currentFull !== targetFull) {
+        window.history.pushState({}, '', targetFull);
       }
-      setPathname(nextPath);
+      setLocationState({ pathname: nextPath, search: nextSearch });
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
 
-  // Synchronize document title & meta description per route
+  // Synchronize document title, meta descriptions, canonical URL, OpenGraph/Twitter tags, and JSON-LD
   useEffect(() => {
-    let productName: string | undefined;
+    let matchedProduct: Product | undefined;
     if (route.page === 'product-detail') {
-      productName = findProductBySlugOrId(products, route.slug)?.name;
+      matchedProduct = findProductBySlugOrId(products, route.slug);
     } else if (route.page === 'docs' && route.productId) {
-      productName = findProductBySlugOrId(products, route.productId)?.name;
+      matchedProduct = findProductBySlugOrId(products, route.productId);
+    } else if (route.page === 'downloads' && route.requestedSlug) {
+      matchedProduct = findProductBySlugOrId(products, route.requestedSlug);
     }
 
-    const meta = getRouteMeta(route, productName);
+    const meta = getRouteMeta(route, matchedProduct?.name);
+    const canonicalUrl = `${window.location.origin}${locationState.pathname}`;
+
     document.title = meta.title;
+    upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
+    upsertMeta('meta[property="og:title"]', 'property', 'og:title', meta.title);
+    upsertMeta('meta[property="og:description"]', 'property', 'og:description', meta.description);
+    upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title);
+    upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description);
 
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) descEl.setAttribute('content', meta.description);
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
 
-    const ogTitleEl = document.querySelector('meta[property="og:title"]');
-    if (ogTitleEl) ogTitleEl.setAttribute('content', meta.title);
-
-    const ogDescEl = document.querySelector('meta[property="og:description"]');
-    if (ogDescEl) ogDescEl.setAttribute('content', meta.description);
-  }, [route]);
+    let ldScript = document.querySelector('script[type="application/ld+json"]');
+    if (!ldScript) {
+      ldScript = document.createElement('script');
+      ldScript.setAttribute('type', 'application/ld+json');
+      document.head.appendChild(ldScript);
+    }
+    ldScript.textContent = JSON.stringify(buildStructuredData(route, canonicalUrl, matchedProduct));
+  }, [route, locationState.pathname]);
 
   const value = useMemo(
-    () => ({ pathname, route, navigate }),
-    [pathname, route, navigate]
+    () => ({
+      pathname: locationState.pathname,
+      search: locationState.search,
+      route,
+      navigate,
+    }),
+    [locationState.pathname, locationState.search, route, navigate]
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

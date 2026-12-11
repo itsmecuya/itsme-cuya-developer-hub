@@ -10,6 +10,10 @@ test('parseRoute resolves all primary routes cleanly', () => {
     slug: 'cuyara-core',
   });
   assert.deepEqual(parseRoute('/downloads'), { page: 'downloads' });
+  assert.deepEqual(parseRoute('/downloads/cuyax'), {
+    page: 'downloads',
+    requestedSlug: 'cuyax',
+  });
   assert.deepEqual(parseRoute('/changelog'), { page: 'changelog' });
   assert.deepEqual(parseRoute('/docs'), { page: 'docs' });
   assert.deepEqual(parseRoute('/docs/cuyara-lite'), {

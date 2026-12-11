@@ -10,6 +10,22 @@ import type {
 } from '../types/hub';
 
 /**
+ * Validates that a URL is a well-formed HTTPS URL.
+ * Rejects http:, javascript:, data:, relative paths, and malformed URLs.
+ */
+export function isValidHttpsUrl(rawUrl: string | null | undefined): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed.startsWith('https://')) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Validates whether a product is strictly eligible for APK download.
  * In-Development products are NEVER downloadable, even if a URL is mistakenly populated.
  */
@@ -17,21 +33,47 @@ export function canDownloadProduct(product: Product): boolean {
   if (product.status !== 'released') {
     return false;
   }
-  if (!product.downloadUrl) {
-    return false;
-  }
-  const trimmed = product.downloadUrl.trim();
-  return trimmed.startsWith('https://');
+  return isValidHttpsUrl(product.downloadUrl);
 }
 
 /**
  * Validates whether a product has a verified external GitHub Release URL.
  */
 export function hasGitHubReleaseUrl(product: Product): boolean {
-  if (product.status !== 'released' || !product.githubReleaseUrl) {
+  if (product.status !== 'released') {
     return false;
   }
-  return product.githubReleaseUrl.trim().startsWith('https://');
+  return isValidHttpsUrl(product.githubReleaseUrl);
+}
+
+export type DownloadResolution =
+  | { status: 'allowed'; product: Product }
+  | { status: 'blocked_in_development'; product: Product }
+  | { status: 'missing_release_url'; product: Product }
+  | { status: 'not_found'; product: null };
+
+/**
+ * Authoritative download guard resolver for direct URLs, route params, and query strings.
+ * Prevents In-Development projects from ever resolving as downloadable.
+ */
+export function resolveDownloadRequest(
+  catalog: Product[],
+  slugOrId: string | null | undefined
+): DownloadResolution {
+  if (!slugOrId || !slugOrId.trim()) {
+    return { status: 'not_found', product: null };
+  }
+  const product = findProductBySlugOrId(catalog, slugOrId);
+  if (!product) {
+    return { status: 'not_found', product: null };
+  }
+  if (product.status !== 'released') {
+    return { status: 'blocked_in_development', product };
+  }
+  if (!canDownloadProduct(product)) {
+    return { status: 'missing_release_url', product };
+  }
+  return { status: 'allowed', product };
 }
 
 /**
@@ -68,6 +110,18 @@ export function validateProductCatalog(catalog: Product[]): string[] {
       issues.push(
         `Invalid state: "${product.name}" is in_development but defines a githubReleaseUrl.`
       );
+    }
+
+    if (product.downloadUrl && !isValidHttpsUrl(product.downloadUrl)) {
+      issues.push(`Invalid downloadUrl protocol for "${product.name}": must be HTTPS.`);
+    }
+
+    if (product.githubReleaseUrl && !isValidHttpsUrl(product.githubReleaseUrl)) {
+      issues.push(`Invalid githubReleaseUrl protocol for "${product.name}": must be HTTPS.`);
+    }
+
+    if (product.repositoryUrl && !isValidHttpsUrl(product.repositoryUrl)) {
+      issues.push(`Invalid repositoryUrl protocol for "${product.name}": must be HTTPS.`);
     }
   }
 

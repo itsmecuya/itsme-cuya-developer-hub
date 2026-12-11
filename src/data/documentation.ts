@@ -25,15 +25,15 @@ function buildDefaultSections(productId: string, productName: string, isReleased
     {
       key: 'getting-started',
       title: 'Getting Started',
-      summary: `Baseline orientation and release availability for ${productName}.`,
+      summary: `Orientation and official release status for ${productName}.`,
       content: isReleased
         ? [
-            `${productName} is listed as a Released application in the ITSME CUYA Developer Hub.`,
-            'Before installing or configuring the application, confirm your Android device meets the minimum OS and architecture requirements published in the Download Center once package metadata is attached.',
+            `${productName} is an official Released Android application in the ITSME CUYA Developer Hub.`,
+            'Before installing, confirm your Android device meets the minimum OS and architecture requirements published in the Download Center once binary metadata is attached.',
           ]
         : [
-            `${productName} is currently classified as In Development.`,
-            'No public APK build or end-user quickstart is available yet. Documentation sections below serve as the structured template that will be populated prior to public release.',
+            `${productName} is currently in active development.`,
+            'No public APK build or end-user quickstart is available yet. Official onboarding documentation will be published here prior to release.',
           ],
       isPendingProductDetails: true,
     },
@@ -43,10 +43,10 @@ function buildDefaultSections(productId: string, productName: string, isReleased
       summary: 'Standard Android APK installation and package source verification procedure.',
       content: isReleased
         ? [
-            '1. Obtain the official APK exclusively from the ITSME CUYA Download Center or the linked official GitHub Releases page once published.',
+            '1. Obtain the official APK exclusively from the ITSME CUYA Download Center or the linked official GitHub Releases source once published.',
             '2. Verify the version tag, version code, and SHA-256 checksum (when provided) before proceeding.',
             '3. On Android, open the downloaded .apk file and allow "Install unknown apps" permission only for the browser or file manager initiating the verified install.',
-            '4. Disable the unknown-apps permission again after installation completes.',
+            '4. Revoke the unknown-apps permission once installation completes.',
           ]
         : [
             `${productName} does not have an installable public release package yet.`,
@@ -59,8 +59,7 @@ function buildDefaultSections(productId: string, productName: string, isReleased
       title: 'Setup Guide',
       summary: `Initial configuration and permissions guidance for ${productName}.`,
       content: [
-        `Product-specific onboarding and configuration steps for ${productName} have not been published yet.`,
-        'Update src/data/documentation.ts to add step-by-step setup documentation for this product.',
+        `Product-specific onboarding and configuration instructions for ${productName} will be published here once release setup details are finalized.`,
       ],
       isPendingProductDetails: true,
     },
@@ -69,16 +68,16 @@ function buildDefaultSections(productId: string, productName: string, isReleased
       title: 'User Guide',
       summary: `Core workflows and daily usage instructions for ${productName}.`,
       content: [
-        `Detailed user workflows for ${productName} are pending author input in the documentation registry.`,
+        `Detailed workflow documentation for ${productName} is being prepared and will be added here without speculative feature descriptions.`,
       ],
       isPendingProductDetails: true,
     },
     {
       key: 'features',
       title: 'Features',
-      summary: `Documented capabilities and behavior for ${productName}.`,
+      summary: `Verified capabilities and functional overview for ${productName}.`,
       content: [
-        `Verified feature documentation for ${productName} will appear here once feature specifications are added to the centralized catalog and documentation files.`,
+        `Verified feature documentation for ${productName} will appear here once finalized specifications are published by the developer.`,
       ],
       isPendingProductDetails: true,
     },
@@ -101,18 +100,18 @@ function buildDefaultSections(productId: string, productName: string, isReleased
       title: 'Troubleshooting',
       summary: 'Common Android package installation diagnostics and recovery steps.',
       content: [
-        'App Not Installed / Package Conflicts: Ensure any older incompatible debug or mismatched signature build is uninstalled before installing an official signed APK.',
-        'Insufficient Storage: Confirm adequate free internal storage is available on the target Android device.',
-        `Product-specific diagnostics for ${productName} can be appended in src/data/documentation.ts.`,
+        'App Not Installed / Package Conflicts: Uninstall any older incompatible debug or mismatched-signature build before installing an official signed APK.',
+        'Insufficient Storage: Ensure adequate free internal storage is available on the target Android device.',
+        `Additional diagnostics tailored to ${productName} will be added as official builds roll out.`,
       ],
       isPendingProductDetails: true,
     },
     {
       key: 'release-notes',
       title: 'Release Notes',
-      summary: `Summary of official versions and change records for ${productName}.`,
+      summary: `Official versions and change summaries for ${productName}.`,
       content: [
-        `Release notes for ${productName} synchronize with the Download Center and Changelog once version tags and release notes are recorded.`,
+        `Release notes for ${productName} synchronize directly with the Download Center and Changelog once release builds are published.`,
       ],
       isPendingProductDetails: true,
     },

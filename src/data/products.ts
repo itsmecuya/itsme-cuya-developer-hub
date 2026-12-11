@@ -17,7 +17,7 @@ export const products: Product[] = [
     slug: 'cuyara-core',
     tagline: 'Primary released edition in the CUYARA Android application line.',
     description:
-      'CUYARA Core is a released Android product under ITSME CUYA. Official feature breakdown, release binary metadata, and visual screenshots are maintained through this central catalog entry.',
+      'CUYARA Core is the flagship released Android application in the CUYARA suite. Built by Surya Alfarizky under ITSME CUYA, it serves as the primary edition with dedicated release verification and technical documentation.',
     status: 'released',
     platform: 'Android',
     category: 'Core Application',
@@ -52,7 +52,7 @@ export const products: Product[] = [
     slug: 'cuyara-lite',
     tagline: 'Streamlined released edition built for minimal footprint on Android.',
     description:
-      'CUYARA Lite is a released Android product in the CUYARA family designed as a lightweight counterpart. Official release package details and visual assets connect directly from this catalog record.',
+      'CUYARA Lite is the lightweight released edition of the CUYARA Android family, engineered for focused performance and minimal overhead on everyday Android devices.',
     status: 'released',
     platform: 'Android',
     category: 'Lightweight Edition',
@@ -87,7 +87,7 @@ export const products: Product[] = [
     slug: 'cuyax',
     tagline: 'Upcoming Android application currently in active development.',
     description:
-      'CUYAX is an active ITSME CUYA development project. Public APK builds, release version metadata, and final specifications are withheld until the project reaches an official release milestone.',
+      'CUYAX is an active ITSME CUYA Android project currently undergoing engineering and internal testing. Public APK packages and final specifications remain withheld until its official release.',
     status: 'in_development',
     platform: 'Android',
     category: 'In Development',
@@ -122,7 +122,7 @@ export const products: Product[] = [
     slug: 'cuyara-pro',
     tagline: 'Extended capability edition of the CUYARA line, currently in development.',
     description:
-      'CUYARA Pro is under active engineering within the CUYARA product family. Download packages are disabled and unavailable until an official public build is published.',
+      'CUYARA Pro expands the CUYARA product family with an upcoming extended edition. Public distribution stays disabled while active development continues.',
     status: 'in_development',
     platform: 'Android',
     category: 'Extended Edition',
@@ -157,7 +157,7 @@ export const products: Product[] = [
     slug: 'dompet-detective',
     tagline: 'Personal finance inspection & tracking project in active development.',
     description:
-      'Dompet Detective is an Android project currently in development by Surya Alfarizky. Detailed capabilities, screenshots, and release artifacts will be published upon first official release.',
+      'Dompet Detective is an Android personal finance utility under active engineering by Surya Alfarizky. Final capabilities, visual documentation, and builds will be published upon first release.',
     status: 'in_development',
     platform: 'Android',
     category: 'Finance & Utility',
@@ -192,7 +192,7 @@ export const products: Product[] = [
     slug: 'ourspace',
     tagline: 'Dedicated Android digital space project currently in development.',
     description:
-      'OURSPACE is an upcoming digital product under ITSME CUYA. Architecture, documentation details, and release packages remain internal while development progresses.',
+      'OURSPACE is an upcoming Android product under ITSME CUYA. Product architecture, documentation details, and binary builds remain internal while development progresses.',
     status: 'in_development',
     platform: 'Android',
     category: 'Digital Space',
@@ -227,7 +227,7 @@ export const products: Product[] = [
     slug: 'other-android-projects',
     tagline: 'Experimental builds, utilities, and secondary Android initiatives.',
     description:
-      'Umbrella track for ongoing experimental Android applications, internal utilities, and prototypes by @itsme.cuya prior to dedicated standalone product graduation.',
+      'Umbrella track covering ongoing Android experiments, focused internal utilities, and early-stage prototypes by @itsme.cuya prior to standalone product release.',
     status: 'in_development',
     platform: 'Android',
     category: 'Experimental & Utilities',
