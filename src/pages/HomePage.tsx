@@ -1,4 +1,19 @@
-import { Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Download, History, LifeBuoy, PlugZap, Rocket, ShieldCheck, User } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  Activity,
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  BookOpen,
+  Download,
+  History,
+  LifeBuoy,
+  PlugZap,
+  Rocket,
+  Search,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { FlagshipShowcase } from '../components/FlagshipShowcase';
 import { HeroEcosystemStage } from '../components/HeroEcosystemStage';
@@ -8,21 +23,74 @@ import { developerProfile } from '../data/developer';
 import { updatePosts } from '../data/updates';
 import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
+import type { ProductStatus } from '../types/hub';
 import {
   getFeaturedProducts,
   getInDevelopmentProducts,
   getRecentlyUpdatedProducts,
   getReleasedProducts,
 } from '../utils/catalog';
-import { buildProductPath } from '../utils/routes';
+import { buildDocsPath, buildProductPath } from '../utils/routes';
+
+type HomeCatalogSort = 'featured' | 'updated' | 'name';
 
 export function HomePage() {
   const { products } = useReleases();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | ProductStatus>('all');
+  const [sortBy, setSortBy] = useState<HomeCatalogSort>('featured');
+
   const featuredProducts = getFeaturedProducts(products);
   const releasedCount = getReleasedProducts(products).length;
-  const recentlyUpdated = getRecentlyUpdatedProducts(products);
+  const recentlyUpdated = useMemo(
+    () =>
+      [...getRecentlyUpdatedProducts(products)].sort((a, b) =>
+        (b.updatedAt ?? b.releaseDate ?? '').localeCompare(a.updatedAt ?? a.releaseDate ?? '')
+      ),
+    [products]
+  );
   const inDevelopment = getInDevelopmentProducts(products);
-  const latestUpdates = updatePosts.slice(0, 3);
+  const latestUpdates = updatePosts.slice(0, 4);
+
+  const categories = useMemo(
+    () => Array.from(new Set(products.map((p) => p.category))).filter(Boolean),
+    [products]
+  );
+
+  const filteredDirectoryProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = products.filter((product) => {
+      if (selectedCategory !== 'all' && product.category !== selectedCategory) return false;
+      if (selectedStatus !== 'all' && product.status !== selectedStatus) return false;
+      if (!q) return true;
+      const hay = [
+        product.name,
+        product.tagline,
+        product.category,
+        product.platform,
+        product.githubRepo ?? '',
+        ...(product.keywords ?? []),
+        ...(product.supportedPlatforms ?? []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === 'updated') {
+      return [...list].sort((a, b) =>
+        (b.updatedAt ?? b.releaseDate ?? '').localeCompare(a.updatedAt ?? a.releaseDate ?? '')
+      );
+    }
+    return list;
+  }, [products, searchQuery, selectedCategory, selectedStatus, sortBy]);
+
+  const hasActiveFilter =
+    Boolean(searchQuery.trim()) || selectedCategory !== 'all' || selectedStatus !== 'all';
 
   return (
     <div className="divide-y divide-[#1F212D]">
@@ -84,7 +152,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Flagship Released Suite (Asymmetric Differentiated Presentations) */}
+      {/* 2. Flagship Released Suite + Synchronized Directory Filter */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="flex flex-col gap-4 border-b border-[#1F212D] pb-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -95,7 +163,7 @@ export function HomePage() {
               Featured Android Products
             </h2>
             <p className="mt-2 max-w-xl text-sm text-[#A1A1AA]">
-              Official released editions in the CUYARA suite, presented with dedicated release tracks, technical specifications, and installation documentation.
+              Official released editions across the ITSME CUYA studio suite, synchronized automatically from upstream repositories with verified builds, technical specs, and documentation.
             </p>
           </div>
           <Link
@@ -116,6 +184,156 @@ export function HomePage() {
               variant={index === 0 ? 'primary-stage' : 'compact-edition'}
             />
           ))}
+        </div>
+
+        {/* Synchronized Multi-Product Quick Finder */}
+        <div className="mt-16 border-t border-[#1F212D] pt-10">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#71717A]">
+                Synchronized Catalog Index
+              </p>
+              <h3 className="mt-1.5 font-display text-xl font-semibold text-[#F5F5F7]">
+                Filter Studio Products ({filteredDirectoryProducts.length}/{products.length})
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
+              <div className="relative">
+                <label htmlFor="home-catalog-search" className="sr-only">
+                  Search studio products
+                </label>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="home-catalog-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, platform, tag..."
+                  className="w-full border border-[#1F212D] bg-[#11121A] py-2 pl-8 pr-3 text-xs text-[#F5F5F7] placeholder:text-[#71717A] focus:border-[#8B5CF6] focus:outline-none lg:w-52"
+                />
+              </div>
+
+              <select
+                aria-label="Filter by product category"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="border border-[#1F212D] bg-[#11121A] px-3 py-2 text-xs text-[#F5F5F7] focus:border-[#8B5CF6] focus:outline-none"
+              >
+                <option value="all">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by release status"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value as 'all' | ProductStatus)}
+                className="border border-[#1F212D] bg-[#11121A] px-3 py-2 text-xs text-[#F5F5F7] focus:border-[#8B5CF6] focus:outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="released">Released Only</option>
+                <option value="in_development">In Development</option>
+              </select>
+
+              <select
+                aria-label="Sort catalog"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as HomeCatalogSort)}
+                className="border border-[#1F212D] bg-[#11121A] px-3 py-2 text-xs text-[#F5F5F7] focus:border-[#8B5CF6] focus:outline-none"
+              >
+                <option value="featured">Sort: Catalog Order</option>
+                <option value="updated">Sort: Latest Update</option>
+                <option value="name">Sort: Name (A–Z)</option>
+              </select>
+            </div>
+          </div>
+
+          {filteredDirectoryProducts.length === 0 ? (
+            <div className="mt-6 border border-[#1F212D] bg-[#11121A] px-5 py-8 text-center">
+              <p className="text-sm font-medium text-[#F5F5F7]">
+                No studio products match the active filter criteria.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setSelectedStatus('all');
+                  setSortBy('featured');
+                }}
+                className="mt-3 border border-[#272937] bg-[#13141C] px-3.5 py-1.5 text-xs font-medium text-[#C4B5FD] hover:border-[#3A3D52]"
+              >
+                Reset Catalog Filters
+              </button>
+            </div>
+          ) : (
+            <div className="mt-6 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+              {filteredDirectoryProducts.map((product) => (
+                <div
+                  key={product.id}
+                  className="grid grid-cols-1 items-center gap-4 py-4 transition-colors hover:bg-[#13141C]/65 sm:grid-cols-12 sm:px-3"
+                >
+                  <div className="flex items-center gap-3 sm:col-span-5 min-w-0">
+                    <ProductLogoSlot product={product} size="sm" />
+                    <div className="min-w-0">
+                      <Link
+                        to={buildProductPath(product.slug)}
+                        className="font-display text-sm font-semibold text-[#F5F5F7] hover:text-[#C4B5FD] truncate block"
+                      >
+                        {product.name}
+                      </Link>
+                      <p className="text-[11px] text-[#71717A] truncate">
+                        {product.platform} · {product.category}
+                        {product.version ? ` · v${product.version}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#A1A1AA] sm:col-span-4 line-clamp-2">
+                    {product.tagline}
+                  </p>
+                  <div className="flex items-center justify-between gap-3 sm:col-span-3 sm:justify-end">
+                    <StatusLabel status={product.status} />
+                    <Link
+                      to={buildDocsPath(product.id)}
+                      className="font-mono text-[11px] text-[#A1A1AA] hover:text-[#F5F5F7]"
+                    >
+                      Docs
+                    </Link>
+                    <Link
+                      to={buildProductPath(product.slug)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
+                    >
+                      <span>Open</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {hasActiveFilter && filteredDirectoryProducts.length > 0 && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setSelectedStatus('all');
+                }}
+                className="text-xs text-[#A1A1AA] hover:text-[#F5F5F7]"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

@@ -24,24 +24,61 @@ function upsertMeta(selector: string, attrName: 'name' | 'property', attrVal: st
   el.setAttribute('content', content);
 }
 
+function resolveSeoImageUrl(product?: Product): string | null {
+  if (!product) return null;
+  const candidate =
+    product.banner?.src ??
+    product.screenshots[0]?.src ??
+    product.logo.assetUrl ??
+    null;
+  if (!candidate) return null;
+  if (/^https?:\/\//i.test(candidate)) return candidate;
+  if (candidate.startsWith('/') && typeof window !== 'undefined') {
+    return `${window.location.origin}${candidate}`;
+  }
+  return null;
+}
+
+function removeMetaIfExists(selector: string) {
+  const el = document.querySelector(selector);
+  if (el) el.remove();
+}
+
 function buildStructuredData(route: AppRoute, canonicalUrl: string, product?: Product) {
   if (route.page === 'product-detail' && product) {
     const schema: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: product.name,
-      operatingSystem: product.platform,
+      operatingSystem: product.minAndroidVersion
+        ? `${product.platform} (${product.minAndroidVersion})`
+        : product.platform,
       applicationCategory: product.category,
       description: product.description,
       url: canonicalUrl,
       author: {
         '@type': 'Person',
-        name: developerProfile.name,
-        alternateName: developerProfile.username,
+        name: product.developer ?? developerProfile.name,
+        alternateName: product.developerHandle ?? developerProfile.username,
       },
     };
     if (product.version) {
       schema.softwareVersion = product.version;
+    }
+    if (product.status === 'released' && product.downloadUrl) {
+      schema.downloadUrl = product.downloadUrl;
+    }
+    if (product.license) {
+      schema.license = product.license;
+    }
+    const imageUrl = resolveSeoImageUrl(product);
+    if (imageUrl) {
+      schema.image = imageUrl;
+    }
+    if (product.screenshots.length > 0 && typeof window !== 'undefined') {
+      schema.screenshot = product.screenshots.slice(0, 5).map((shot) =>
+        shot.src.startsWith('/') ? `${window.location.origin}${shot.src}` : shot.src
+      );
     }
     return schema;
   }
@@ -161,6 +198,7 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
 
     const meta = getRouteMeta(route, matchedProduct?.name);
     const canonicalUrl = `${window.location.origin}${locationState.pathname}`;
+    const seoImageUrl = resolveSeoImageUrl(matchedProduct);
 
     document.title = meta.title;
     upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
@@ -169,6 +207,14 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title);
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description);
+
+    if (seoImageUrl) {
+      upsertMeta('meta[property="og:image"]', 'property', 'og:image', seoImageUrl);
+      upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', seoImageUrl);
+    } else {
+      removeMetaIfExists('meta[property="og:image"]');
+      removeMetaIfExists('meta[name="twitter:image"]');
+    }
 
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     if (!canonicalLink) {

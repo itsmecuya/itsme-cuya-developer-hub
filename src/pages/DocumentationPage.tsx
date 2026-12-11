@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Compass, Search } from 'lucide-react';
 import { StatusLabel } from '../components/StatusLabel';
 import {
@@ -33,6 +33,12 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
   const [activeGuideKey, setActiveGuideKey] = useState<HubGuideCategoryKey>('getting-started');
   const [activeSectionKey, setActiveSectionKey] = useState<DocSectionKey>('getting-started');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (initialProductId) {
+      setViewMode('product-docs');
+    }
+  }, [initialProductId]);
 
   const activeDoc =
     documentationByProduct.find((d) => d.productId === resolvedProduct.id) ??
@@ -502,22 +508,81 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
 
           <article className="lg:col-span-9">
             <div className="border-b border-[#1F212D] pb-6">
-              <p className="font-mono text-xs text-[#71717A]">
-                {resolvedProduct.name} <span aria-hidden="true">/</span>{' '}
-                <span className="text-[#A1A1AA]">{currentSection.title}</span>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs text-[#71717A]">
+                  {resolvedProduct.name} <span aria-hidden="true">/</span>{' '}
+                  <span className="text-[#A1A1AA]">{currentSection.title}</span>
+                </p>
+                {currentSection.sourceFile && (
+                  <span className="font-mono text-[11px] text-[#C4B5FD]">
+                    Synced: {resolvedProduct.githubRepo ? `${resolvedProduct.githubRepo}/` : ''}
+                    {currentSection.sourceFile}
+                  </span>
+                )}
+              </div>
               <h2 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F5F5F7] sm:text-3xl">
                 {currentSection.title}
               </h2>
               <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[#A1A1AA]">
                 {currentSection.summary}
               </p>
+              {(activeDoc.lastReviewed || resolvedProduct.syncMetadata?.sourceCommitSha) && (
+                <p className="mt-2 font-mono text-[11px] text-[#71717A]">
+                  {activeDoc.lastReviewed ? `Updated ${activeDoc.lastReviewed}` : ''}
+                  {activeDoc.lastReviewed && resolvedProduct.syncMetadata?.sourceCommitSha ? ' · ' : ''}
+                  {resolvedProduct.syncMetadata?.sourceCommitSha
+                    ? `Commit ${resolvedProduct.syncMetadata.sourceCommitSha.slice(0, 7)}`
+                    : ''}
+                </p>
+              )}
             </div>
 
             <div className="mt-7 max-w-[68ch] space-y-5 text-sm leading-[1.75] text-[#D4D4D8] sm:text-[15px]">
               {currentSection.content.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}
+
+              {currentSection.bullets && currentSection.bullets.length > 0 && (
+                <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-[#A1A1AA]">
+                  {currentSection.bullets.map((bullet, idx) => (
+                    <li key={idx}>{bullet}</li>
+                  ))}
+                </ul>
+              )}
+
+              {currentSection.tables && currentSection.tables.length > 0 && (
+                <div className="space-y-6 pt-2">
+                  {currentSection.tables.map((table, tableIdx) => (
+                    <div
+                      key={tableIdx}
+                      className="overflow-x-auto border border-[#1F212D] bg-[#11121A]"
+                    >
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-[#1F212D] font-mono text-[11px] text-[#A1A1AA]">
+                            {table.headers.map((header, hIdx) => (
+                              <th key={hIdx} className="px-4 py-2.5 font-medium">
+                                {header}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#1F212D]">
+                          {table.rows.map((row, rIdx) => (
+                            <tr key={rIdx} className="hover:bg-[#13141C]/60">
+                              {row.map((cell, cIdx) => (
+                                <td key={cIdx} className="px-4 py-2.5 text-[#D4D4D8]">
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {currentSection.codeSnippet && (
                 <div className="mt-6 border border-[#1F212D] bg-[#11121A] p-4 studio-surface-bevel">

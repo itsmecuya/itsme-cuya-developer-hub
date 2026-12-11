@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.0.0",
+  "lastAttemptedSyncAt": "2026-12-11T10:38:00.576Z",
+  "lastSuccessfulSyncAt": "2026-12-11T10:38:00.576Z",
+  "eventType": "manual",
+  "triggerRepository": null,
+  "triggerCommitSha": null,
+  "overallStatus": "success",
+  "changedFiles": [
+    "src/generated/productCatalog.ts",
+    "src/generated/syncStatus.json"
+  ],
+  "totals": {
+    "totalProducts": 7,
+    "syncedProducts": 1,
+    "pendingMigration": 6,
+    "failedProducts": 0,
+    "importedAssets": 26,
+    "importedDocs": 12
+  },
+  "products": [
+    {
+      "productId": "cuyara-core",
+      "productName": "CUYARA Core",
+      "sourceRepository": "itsmecuya/CUYARA-Core",
+      "sourceCommitSha": "efe1adad41073c1abb2a84a0956e487175b3429e",
+      "manifestSource": "repo-derived",
+      "migrationStatus": "pending-manifest",
+      "syncOutcome": "updated",
+      "importedAssetsCount": 13,
+      "importedDocsCount": 2,
+      "releaseVersion": "1.0.0",
+      "releaseVersionCode": 1,
+      "validationErrors": [],
+      "validationWarnings": [
+        "itsmecuya/CUYARA-Core: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
+      ],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "cuyara-lite",
+      "productName": "CUYARA Lite",
+      "sourceRepository": "itsmecuya/CUYARA-Lite",
+      "sourceCommitSha": "6414ba1b2eeb2cf77888c9a30f02391c5f3b9e72",
+      "manifestSource": "repo-derived",
+      "migrationStatus": "pending-manifest",
+      "syncOutcome": "updated",
+      "importedAssetsCount": 7,
+      "importedDocsCount": 2,
+      "releaseVersion": "1.1.1",
+      "releaseVersionCode": 8,
+      "validationErrors": [],
+      "validationWarnings": [
+        "itsmecuya/CUYARA-Lite: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
+      ],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "cuyax",
+      "productName": "CUYAX",
+      "sourceRepository": "itsmecuya/CUYAX",
+      "sourceCommitSha": "d4bcc358d602328759e60a752bfeedee56f17940",
+      "manifestSource": "remote-manifest",
+      "migrationStatus": "synced",
+      "syncOutcome": "updated",
+      "importedAssetsCount": 6,
+      "importedDocsCount": 8,
+      "releaseVersion": "1.0.0",
+      "releaseVersionCode": 35,
+      "validationErrors": [],
+      "validationWarnings": [],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "cuyara-pro",
+      "productName": "CUYARA Pro",
+      "sourceRepository": null,
+      "sourceCommitSha": null,
+      "manifestSource": "baseline-manual",
+      "migrationStatus": "pending-repository",
+      "syncOutcome": "skipped-private",
+      "importedAssetsCount": 0,
+      "importedDocsCount": 0,
+      "releaseVersion": null,
+      "releaseVersionCode": null,
+      "validationErrors": [],
+      "validationWarnings": [],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "dompet-detective",
+      "productName": "Dompet Detective",
+      "sourceRepository": null,
+      "sourceCommitSha": null,
+      "manifestSource": "baseline-manual",
+      "migrationStatus": "pending-repository",
+      "syncOutcome": "skipped-private",
+      "importedAssetsCount": 0,
+      "importedDocsCount": 0,
+      "releaseVersion": null,
+      "releaseVersionCode": null,
+      "validationErrors": [],
+      "validationWarnings": [],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "ourspace",
+      "productName": "OURSPACE",
+      "sourceRepository": null,
+      "sourceCommitSha": null,
+      "manifestSource": "baseline-manual",
+      "migrationStatus": "pending-repository",
+      "syncOutcome": "skipped-private",
+      "importedAssetsCount": 0,
+      "importedDocsCount": 0,
+      "releaseVersion": null,
+      "releaseVersionCode": null,
+      "validationErrors": [],
+      "validationWarnings": [],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    },
+    {
+      "productId": "other-android-projects",
+      "productName": "Other Android Projects",
+      "sourceRepository": null,
+      "sourceCommitSha": null,
+      "manifestSource": "baseline-manual",
+      "migrationStatus": "pending-repository",
+      "syncOutcome": "skipped-private",
+      "importedAssetsCount": 0,
+      "importedDocsCount": 0,
+      "releaseVersion": null,
+      "releaseVersionCode": null,
+      "validationErrors": [],
+      "validationWarnings": [],
+      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+    }
+  ],
+  "errors": []
+}

@@ -220,16 +220,32 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                     </div>
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[#71717A]">Architecture</dt>
-                      <dd className="font-mono text-[#F5F5F7]">
-                        {product.architecture ?? 'Pending'}
+                      <dd className="font-mono text-right text-[#F5F5F7]">
+                        {product.architectures?.length
+                          ? product.architectures.join(', ')
+                          : (product.architecture ?? 'Pending')}
                       </dd>
                     </div>
+                    {product.minAndroidVersion && (
+                      <div className="flex items-center justify-between py-2.5">
+                        <dt className="text-[#71717A]">Minimum Android</dt>
+                        <dd className="font-mono text-right text-[#A1A1AA]">
+                          {product.minAndroidVersion}
+                        </dd>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[#71717A]">Package ID</dt>
                       <dd className="font-mono text-[#A1A1AA]">
                         {product.packageName ?? 'Pending'}
                       </dd>
                     </div>
+                    {product.license && (
+                      <div className="flex items-center justify-between py-2.5">
+                        <dt className="text-[#71717A]">License</dt>
+                        <dd className="font-mono text-[#A1A1AA]">{product.license}</dd>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[#71717A]">Published Date</dt>
                       <dd className="font-mono tabular-nums text-[#A1A1AA]">
@@ -256,6 +272,17 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                       </p>
                     </div>
 
+                    {product.signingCertificateFingerprint && (
+                      <div className="mt-5 border-t border-[#1F212D] pt-4">
+                        <p className="font-mono text-[11px] text-[#71717A]">
+                          Signing Certificate Fingerprint (SHA-256)
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-[#C4B5FD] break-all">
+                          {product.signingCertificateFingerprint}
+                        </p>
+                      </div>
+                    )}
+
                     {product.sha256Checksum && (
                       <div className="mt-5 border-t border-[#1F212D] pt-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -279,6 +306,9 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                         </div>
                         <p className="mt-1 font-mono text-xs text-[#F5F5F7] break-all">
                           {product.sha256Checksum}
+                        </p>
+                        <p className="mt-2 font-mono text-[11px] text-[#71717A]">
+                          Verify locally: <span className="text-[#A1A1AA]">sha256sum {product.slug}-v{product.version ?? 'latest'}.apk</span>
                         </p>
                       </div>
                     )}

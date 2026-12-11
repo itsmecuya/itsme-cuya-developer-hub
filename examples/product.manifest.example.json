@@ -1,0 +1,78 @@
+{
+  "$schema": "../schemas/product-manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "manifestVersion": "1.0.0",
+  "productId": "example-app",
+  "name": "Example App",
+  "slug": "example-app",
+  "tagline": "Concise one-sentence value proposition for the Android application.",
+  "description": "Full product overview describing architecture, capabilities, privacy posture, and target Android workflow.",
+  "developer": "Surya Alfarizky",
+  "developerHandle": "@itsme.cuya",
+  "repository": "itsmecuya/Example-App",
+  "category": "Android Utility",
+  "platform": "Android",
+  "license": "MIT",
+  "status": "released",
+  "lifecycleStage": "stable",
+  "supportStatus": "active",
+  "visibility": "public",
+  "featured": false,
+  "sortOrder": 80,
+  "recentlyUpdated": true,
+  "releaseChannel": "stable",
+  "showInLatestUpdates": true,
+  "badges": ["Signed APK", "SHA-256 Verified"],
+  "accentColor": "#8B5CF6",
+  "logo": {
+    "path": "assets/logo.svg",
+    "monogram": "EA",
+    "variant": "square"
+  },
+  "banner": {
+    "path": "assets/banner.png",
+    "alt": "Example App feature banner"
+  },
+  "screenshots": [
+    {
+      "id": "home-screen",
+      "path": "screenshots/01-home.png",
+      "alt": "Example App home screen",
+      "caption": "Primary Android dashboard view.",
+      "aspectRatio": "9:16"
+    }
+  ],
+  "featureGroups": [
+    {
+      "title": "Core Capabilities",
+      "items": [
+        "Offline-first workspace with local storage persistence",
+        "SHA-256 integrity checks prior to updates"
+      ]
+    }
+  ],
+  "features": [
+    "Offline-first workspace with local storage persistence",
+    "SHA-256 integrity checks prior to updates"
+  ],
+  "packageName": "com.example.app",
+  "minAndroidVersion": "Android 8.0+ (API 26)",
+  "targetAndroidVersion": "Android 15 (API 35)",
+  "architectures": ["arm64-v8a"],
+  "supportedPlatforms": ["Android Phone", "Android Tablet"],
+  "requirements": ["Android 8.0+", "ARM64 device"],
+  "permissions": ["INTERNET", "POST_NOTIFICATIONS"],
+  "technologies": ["Kotlin", "Jetpack Compose"],
+  "documentation": {
+    "overview": "docs/PRODUCT_SUMMARY.md",
+    "installation": "docs/INSTALLATION.md",
+    "userGuide": "docs/USER_GUIDE.md",
+    "features": "docs/FEATURES.md",
+    "compatibility": "docs/COMPATIBILITY.md",
+    "faq": "docs/FAQ.md",
+    "troubleshooting": "docs/TROUBLESHOOTING.md"
+  },
+  "ecosystemRole": "Standalone Android Utility",
+  "compatibilityNotes": "Requires Android 8.0+ on arm64-v8a.",
+  "lastUpdated": "2026-12-11"
+}

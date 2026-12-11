@@ -1,0 +1,110 @@
+{
+  "productId": "cuyara-core",
+  "sourceCommitSha": null,
+  "files": {
+    "logo": {
+      "publicUrl": "/assets/products/cuyara-core/logo.svg",
+      "localRelativePath": "assets/products/cuyara-core/logo.svg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/brand/cuyara-core-logo.svg",
+      "sha256": "8a5381b71b77b3acff530aca9eebefe3f3c302c2943a8ca477499644a898bc1d",
+      "bytes": 1853,
+      "ext": ".svg"
+    },
+    "banner": {
+      "publicUrl": "/assets/products/cuyara-core/banner.svg",
+      "localRelativePath": "assets/products/cuyara-core/banner.svg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/banners/cuyara-core-hero.svg",
+      "sha256": "84ba1bd2f50e6923e4a726233b44d3eab24f3d05adb77b957a4b285472ed1530",
+      "bytes": 4767,
+      "ext": ".svg"
+    },
+    "architecture-diagram": {
+      "publicUrl": "/assets/products/cuyara-core/architecture-diagram.svg",
+      "localRelativePath": "assets/products/cuyara-core/architecture-diagram.svg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/banners/cuyara-core-architecture.svg",
+      "sha256": "f73211485aa654cdbbaba8d58398076a26faed8fe9596c45db8d00530703dadb",
+      "bytes": 5492,
+      "ext": ".svg"
+    },
+    "screenshot-1-core-mobile-dashboard": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-1-core-mobile-dashboard.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-1-core-mobile-dashboard.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/mobile-dashboard.png",
+      "sha256": "d3007d2c39662bc8b15561d0f60910d4f596fc6a9387f9651ad171b01d522aca",
+      "bytes": 79633,
+      "ext": ".png"
+    },
+    "screenshot-2-core-dashboard-overview": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-2-core-dashboard-overview.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-2-core-dashboard-overview.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/dashboard-overview.png",
+      "sha256": "b6717f4009bb444911ab48c1e6f85574ddff81d96f080aa1dd8c942662f06915",
+      "bytes": 236519,
+      "ext": ".png"
+    },
+    "screenshot-3-core-automation-studio": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-3-core-automation-studio.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-3-core-automation-studio.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/automation-studio.png",
+      "sha256": "8f35ef80d1e35782e54d1a9fa0fc48e077bec099ad242ee61e785f03a6654456",
+      "bytes": 145642,
+      "ext": ".png"
+    },
+    "screenshot-4-core-pairing-session": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-4-core-pairing-session.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-4-core-pairing-session.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/pairing-session.png",
+      "sha256": "d2956d1bd7f28e550758c9c774243a552db57f5f86bed7647fcd602e7bdf7316",
+      "bytes": 163784,
+      "ext": ".png"
+    },
+    "screenshot-5-core-business-center": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-5-core-business-center.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-5-core-business-center.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/business-center.png",
+      "sha256": "432dcf8c1b325fe566db28f6ce992563b4ee68e1ead148f958587babc5abd8ba",
+      "bytes": 156901,
+      "ext": ".png"
+    },
+    "screenshot-6-core-business-inventory": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-6-core-business-inventory.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-6-core-business-inventory.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/business-inventory.png",
+      "sha256": "8b02894424a2e36262d3b62752b91d5a341a22de868ebd8fdcc0b397e8278d73",
+      "bytes": 155677,
+      "ext": ".png"
+    },
+    "screenshot-7-core-business-pos": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-7-core-business-pos.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-7-core-business-pos.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/business-pos.png",
+      "sha256": "be3309e61427157f5c53c0a667622ba89d22b4b4f1b2706c39c6b599bed6bab5",
+      "bytes": 152664,
+      "ext": ".png"
+    },
+    "screenshot-8-core-business-printer": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-8-core-business-printer.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-8-core-business-printer.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/business-printer.png",
+      "sha256": "6440573fe1fc3d3f714957ae2740b1641c21604b1a4bf5533acfc4c6c424524f",
+      "bytes": 153895,
+      "ext": ".png"
+    },
+    "screenshot-9-core-bot-features": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-9-core-bot-features.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-9-core-bot-features.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/bot-features.png",
+      "sha256": "72acc22084ff29d49d98ee28a2459b5d7b17ba1c82b25170d280e6a6adaaebd6",
+      "bytes": 163315,
+      "ext": ".png"
+    },
+    "screenshot-10-core-system-settings": {
+      "publicUrl": "/assets/products/cuyara-core/screenshot-10-core-system-settings.png",
+      "localRelativePath": "assets/products/cuyara-core/screenshot-10-core-system-settings.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/screenshots/system-settings.png",
+      "sha256": "52a66e0b33b5839d28122e58a02cd3802f18682848fa3347f1ff5b8488bb383a",
+      "bytes": 144755,
+      "ext": ".png"
+    }
+  }
+}

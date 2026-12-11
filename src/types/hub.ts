@@ -119,6 +119,48 @@ export interface IncompleteReleaseNotice {
   missingFields: string[];
 }
 
+export interface ProductFeatureGroup {
+  title: string;
+  description?: string;
+  items: string[];
+}
+
+export interface ProductPromotionalMedia {
+  id: string;
+  type: 'image' | 'banner' | 'diagram';
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface ProductFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ProductTroubleshootingItem {
+  issue: string;
+  cause?: string;
+  resolution: string[];
+}
+
+export interface ProductIntegrationSpec {
+  name: string;
+  role?: string;
+  status?: 'active' | 'partial' | 'maintenance' | 'planned';
+  note?: string;
+}
+
+export interface ProductSyncMetadata {
+  manifestSource: 'remote-manifest' | 'repo-derived' | 'baseline-manual';
+  manifestPath?: string | null;
+  sourceCommitSha?: string | null;
+  syncedAt?: string | null;
+  migrationStatus: 'synced' | 'pending-manifest' | 'pending-repository';
+  importedAssetsCount?: number;
+  importedDocsCount?: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -127,26 +169,49 @@ export interface Product {
   description: string;
   status: ProductStatus;
   lifecycleStage?: ProductLifecycleStage;
+  visibility?: 'public' | 'unlisted' | 'internal';
+  sortOrder?: number;
+  badges?: string[];
+  showInLatestUpdates?: boolean;
   platform: string;
   category: string;
   featured?: boolean;
   recentlyUpdated?: boolean;
   /** Public GitHub repository slug (`owner/repo`) used for live Release API sync on released products. */
   githubRepo?: string | null;
+  website?: string | null;
+  developer?: string | null;
+  developerHandle?: string | null;
+  license?: string | null;
+  accentColor?: string | null;
   logo: ProductLogoSlot;
   banner?: ProductBannerAsset | null;
   architectureDiagram?: ProductArchitectureAsset | null;
+  promotionalMedia?: ProductPromotionalMedia[];
   features: string[];
+  featureGroups?: ProductFeatureGroup[];
+  highlights?: string[];
+  useCases?: string[];
   screenshots: ProductScreenshot[];
   /** Latest version string (e.g. "1.0.0"). Keep null until an official release tag exists. */
   version: string | null;
   versionCode: number | null;
   apkSize: string | null;
   architecture: string | null;
+  architectures?: string[];
   minAndroidVersion: string | null;
+  targetAndroidVersion?: string | null;
   packageName: string | null;
   sha256Checksum: string | null;
   checksumUrl?: string | null;
+  signingCertificateFingerprint?: string | null;
+  supportedPlatforms?: string[];
+  requirements?: string[];
+  permissions?: string[];
+  technologies?: string[];
+  integrations?: ProductIntegrationSpec[];
+  faq?: ProductFaqItem[];
+  troubleshooting?: ProductTroubleshootingItem[];
   updatedAt: string | null;
   releaseDate: string | null;
   releaseNotes: string | null;
@@ -160,8 +225,10 @@ export interface Product {
   relatedProductIds?: string[];
   roadmapNote?: string | null;
   compatibilityNotes?: string | null;
+  keywords?: string[];
   versionHistory: ProductVersionHistoryItem[];
   releaseSync?: ProductReleaseSyncState;
+  syncMetadata?: ProductSyncMetadata;
 }
 
 export type ChangelogCategory = 'Added' | 'Changed' | 'Fixed' | 'Removed' | 'Security';
@@ -180,6 +247,8 @@ export interface ChangelogEntry {
   version: string;
   date: string;
   summary?: string;
+  releaseTag?: string;
+  releaseCommit?: string;
   changes: ChangelogChanges;
 }
 
@@ -193,11 +262,20 @@ export type DocSectionKey =
   | 'troubleshooting'
   | 'release-notes';
 
+export interface DocTableBlock {
+  headers: string[];
+  rows: string[][];
+}
+
 export interface DocSection {
   key: DocSectionKey;
   title: string;
   summary: string;
   content: string[];
+  bullets?: string[];
+  tables?: DocTableBlock[];
+  sourceFile?: string;
+  markdownContent?: string;
   isPendingProductDetails?: boolean;
   codeSnippet?: {
     label: string;
@@ -209,6 +287,7 @@ export interface ProductDocumentation {
   productId: string;
   productName: string;
   lastReviewed: string | null;
+  sourceCommitSha?: string | null;
   sections: DocSection[];
 }
 

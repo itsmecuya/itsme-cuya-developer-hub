@@ -105,10 +105,25 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   const incompleteNotice = incompleteReleases.find((n) => n.productId === product.id) ?? null;
   const metadataConflicts = detectMetadataReleaseConflicts(product);
 
+  const architectureText = product.architectures?.length
+    ? product.architectures.join(', ')
+    : (product.architecture ?? 'Pending');
+
   const specRows: { label: string; value: string; mono?: boolean; href?: string | null }[] = [
     { label: 'Platform', value: product.platform },
     { label: 'Category', value: product.category },
     { label: 'Support Track', value: supportStatusText },
+    ...(product.developer
+      ? [
+          {
+            label: 'Developer',
+            value: product.developerHandle
+              ? `${product.developer} (${product.developerHandle})`
+              : product.developer,
+          },
+        ]
+      : []),
+    ...(product.license ? [{ label: 'License', value: product.license, mono: true }] : []),
     {
       label: 'Ecosystem Role',
       value: product.ecosystemRole ?? 'Standalone studio product',
@@ -124,18 +139,33 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
       mono: true,
     },
     { label: 'APK Size', value: product.apkSize ?? 'Pending', mono: true },
-    { label: 'Architecture', value: product.architecture ?? 'Pending', mono: true },
+    { label: 'Architecture', value: architectureText, mono: true },
     {
       label: 'Minimum Android',
       value: product.minAndroidVersion ?? 'Pending',
       mono: true,
     },
+    ...(product.targetAndroidVersion
+      ? [{ label: 'Target Android', value: product.targetAndroidVersion, mono: true }]
+      : []),
     {
       label: 'Package Identifier',
       value: product.packageName ?? 'Pending',
       mono: true,
     },
     { label: 'Last Updated', value: product.updatedAt ?? 'Pending', mono: true },
+    ...(product.signingCertificateFingerprint
+      ? [
+          {
+            label: 'Signing Cert (SHA-256)',
+            value: product.signingCertificateFingerprint,
+            mono: true,
+          },
+        ]
+      : []),
+    ...(product.website && isValidHttpsUrl(product.website)
+      ? [{ label: 'Product Website', value: product.website, mono: true, href: product.website }]
+      : []),
     {
       label: 'Compatibility Notes',
       value: product.compatibilityNotes ?? 'Pending verified compatibility baseline',
@@ -144,6 +174,19 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
       label: 'Public Roadmap Note',
       value: product.roadmapNote ?? 'Maintained in studio release track',
     },
+    ...(product.syncMetadata
+      ? [
+          {
+            label: 'Catalog Sync Source',
+            value: `${product.syncMetadata.manifestSource}${
+              product.syncMetadata.sourceCommitSha
+                ? ` · ${product.syncMetadata.sourceCommitSha.slice(0, 7)}`
+                : ''
+            }`,
+            mono: true,
+          },
+        ]
+      : []),
     {
       label: 'SHA-256 Checksum',
       value: product.sha256Checksum ?? 'Pending release signature',
@@ -183,6 +226,12 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                   <span className="text-[#A1A1AA]">
                     {product.platform} · {product.category}
                   </span>
+                  {product.license && (
+                    <>
+                      <span className="text-[#71717A]" aria-hidden="true">·</span>
+                      <span className="font-mono text-[#C4B5FD]">{product.license}</span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -339,7 +388,28 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
               <h3 className="text-sm font-semibold text-[#F5F5F7]">
                 Feature Specification
               </h3>
-              {product.features.length > 0 ? (
+              {product.featureGroups && product.featureGroups.length > 0 ? (
+                <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {product.featureGroups.map((group) => (
+                    <div
+                      key={group.title}
+                      className="border border-[#1F212D] bg-[#13141C]/60 p-4"
+                    >
+                      <h4 className="font-display text-sm font-semibold text-[#F5F5F7]">
+                        {group.title}
+                      </h4>
+                      <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                        {group.items.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="font-mono text-[#8B5CF6]">·</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : product.features.length > 0 ? (
                 <ul className="mt-4 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
                   {product.features.map((feat, idx) => (
                     <li
@@ -359,6 +429,65 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 </p>
               )}
             </div>
+
+            {product.supportedPlatforms && product.supportedPlatforms.length > 0 && (
+              <div className="border-t border-[#1F212D] pt-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                    Supported Platforms
+                  </h3>
+                  <span className="font-mono text-xs text-[#C4B5FD]">
+                    {product.supportedPlatforms.length} platforms
+                  </span>
+                </div>
+                <ul className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 md:grid-cols-4">
+                  {product.supportedPlatforms.map((plat) => (
+                    <li
+                      key={plat}
+                      className="border border-[#1F212D] bg-[#11121A] px-3 py-2 font-mono text-[#D4D4D8]"
+                    >
+                      {plat}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {product.integrations && product.integrations.length > 0 && (
+              <div className="border-t border-[#1F212D] pt-6">
+                <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                  Platform &amp; Service Integration Status
+                </h3>
+                <ul className="mt-4 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+                  {product.integrations.map((item) => (
+                    <li
+                      key={item.name}
+                      className="flex flex-col gap-1.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#F5F5F7]">{item.name}</span>
+                        {item.note && (
+                          <p className="mt-0.5 text-[#A1A1AA]">{item.note}</p>
+                        )}
+                      </div>
+                      <span
+                        className={`font-mono text-[11px] uppercase shrink-0 ${
+                          item.status === 'active'
+                            ? 'text-emerald-400'
+                            : item.status === 'partial'
+                              ? 'text-amber-300'
+                              : item.status === 'maintenance'
+                                ? 'text-amber-400'
+                                : 'text-[#71717A]'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {product.architectureDiagram?.src && !archDiagramFailed && (
               <figure className="border-t border-[#1F212D] pt-6">
@@ -492,6 +621,47 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                     : 'Published checksum string does not match standard 64-character SHA-256 hex format.'}
                 </span>
               </p>
+            )}
+
+            {((product.requirements && product.requirements.length > 0) ||
+              (product.permissions && product.permissions.length > 0) ||
+              (product.technologies && product.technologies.length > 0)) && (
+              <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#1F212D] pt-6 sm:grid-cols-2">
+                {product.requirements && product.requirements.length > 0 && (
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#71717A]">
+                      System Requirements
+                    </h3>
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs text-[#D4D4D8]">
+                      {product.requirements.map((req, idx) => (
+                        <li key={idx}>{req}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {product.permissions && product.permissions.length > 0 && (
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#71717A]">
+                      Android Permissions
+                    </h3>
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 font-mono text-[11px] text-[#A1A1AA]">
+                      {product.permissions.map((perm, idx) => (
+                        <li key={idx}>{perm}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {product.technologies && product.technologies.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#71717A]">
+                      Technology Stack
+                    </h3>
+                    <p className="mt-2 font-mono text-xs text-[#C4B5FD]">
+                      {product.technologies.join(' · ')}
+                    </p>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -672,6 +842,77 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
           </div>
         </div>
       </section>
+
+      {/* 6. Synced FAQ & Troubleshooting (only rendered when populated) */}
+      {((product.faq && product.faq.length > 0) ||
+        (product.troubleshooting && product.troubleshooting.length > 0)) && (
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+                05 · Reference
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold text-[#F5F5F7]">
+                FAQ &amp; Troubleshooting
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#A1A1AA]">
+                Synchronized guidance directly from {product.name}&apos;s repository documentation.
+              </p>
+            </div>
+
+            <div className="space-y-8 lg:col-span-8">
+              {product.faq && product.faq.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                    Frequently Asked Questions
+                  </h3>
+                  <dl className="mt-4 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+                    {product.faq.map((item, idx) => (
+                      <div key={idx} className="py-4">
+                        <dt className="text-sm font-medium text-[#F5F5F7]">
+                          {item.question}
+                        </dt>
+                        <dd className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                          {item.answer}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {product.troubleshooting && product.troubleshooting.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                    Troubleshooting Notes
+                  </h3>
+                  <dl className="mt-4 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+                    {product.troubleshooting.map((item, idx) => (
+                      <div key={idx} className="py-4">
+                        <dt className="font-mono text-xs font-medium text-[#C4B5FD]">
+                          {item.issue}
+                        </dt>
+                        {item.cause && (
+                          <dd className="mt-1 text-xs text-[#71717A]">
+                            Cause: {item.cause}
+                          </dd>
+                        )}
+                        <dd className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+                          <ul className="list-disc space-y-1 pl-4">
+                            {item.resolution.map((step, sIdx) => (
+                              <li key={sIdx}>{step}</li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Download Confirmation Dialog */}
       <DownloadConfirmationModal

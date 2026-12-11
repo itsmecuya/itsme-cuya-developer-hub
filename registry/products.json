@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.0.0",
+  "hubRepository": "itsmecuya/itsme-cuya-developer-hub",
+  "allowedOwners": ["itsmecuya"],
+  "products": [
+    {
+      "productId": "cuyara-core",
+      "name": "CUYARA Core",
+      "slug": "cuyara-core",
+      "repository": "itsmecuya/CUYARA-Core",
+      "defaultBranch": "main",
+      "manifestPath": "developer-hub/product.json",
+      "visibility": "public",
+      "syncEnabled": true,
+      "featured": true,
+      "sortOrder": 10,
+      "expectedPackageName": "com.cuyara.core",
+      "notes": "Flagship Android automation host with embedded Node.js runtime; falls back to repo assets/README/CHANGELOG + GitHub Releases until developer-hub/product.json is added upstream."
+    },
+    {
+      "productId": "cuyara-lite",
+      "name": "CUYARA Lite",
+      "slug": "cuyara-lite",
+      "repository": "itsmecuya/CUYARA-Lite",
+      "defaultBranch": "main",
+      "manifestPath": "developer-hub/product.json",
+      "visibility": "public",
+      "syncEnabled": true,
+      "featured": true,
+      "sortOrder": 20,
+      "expectedPackageName": "com.cuyara.lite",
+      "notes": "Streamlined standalone Android bot host edition; syncs assets, CHANGELOG.md, README.md, and GitHub Releases."
+    },
+    {
+      "productId": "cuyax",
+      "name": "CUYAX",
+      "slug": "cuyax",
+      "repository": "itsmecuya/CUYAX",
+      "defaultBranch": "main",
+      "manifestPath": "developer-hub/cuyax.product.json",
+      "visibility": "public",
+      "syncEnabled": true,
+      "featured": true,
+      "sortOrder": 30,
+      "expectedPackageName": "com.cuyax.app",
+      "expectedSigningCertSha256": "3DA5A6ED49D76FB251CE45871458202FC7A8C468A8735F260FF2C749B7597856",
+      "notes": "Primary end-to-end automated sync integration product. Supports developer-hub/product.json or developer-hub/cuyax.product.json."
+    },
+    {
+      "productId": "cuyara-pro",
+      "name": "CUYARA Pro",
+      "slug": "cuyara-pro",
+      "repository": null,
+      "visibility": "private-local",
+      "syncEnabled": false,
+      "featured": false,
+      "sortOrder": 40,
+      "expectedPackageName": null,
+      "notes": "Pending migration: private/internal engineering track; no public GitHub repository under itsmecuya yet."
+    },
+    {
+      "productId": "dompet-detective",
+      "name": "Dompet Detective",
+      "slug": "dompet-detective",
+      "repository": null,
+      "visibility": "private-local",
+      "syncEnabled": false,
+      "featured": false,
+      "sortOrder": 50,
+      "expectedPackageName": null,
+      "notes": "Pending migration: private/internal finance prototype; no public GitHub repository under itsmecuya yet."
+    },
+    {
+      "productId": "ourspace",
+      "name": "OURSPACE",
+      "slug": "ourspace",
+      "repository": null,
+      "visibility": "private-local",
+      "syncEnabled": false,
+      "featured": false,
+      "sortOrder": 60,
+      "expectedPackageName": null,
+      "notes": "Pending migration: internal digital space project; no public GitHub repository under itsmecuya yet."
+    },
+    {
+      "productId": "other-android-projects",
+      "name": "Other Android Projects",
+      "slug": "other-android-projects",
+      "repository": null,
+      "visibility": "private-local",
+      "syncEnabled": false,
+      "featured": false,
+      "sortOrder": 70,
+      "expectedPackageName": null,
+      "notes": "Pending migration: umbrella incubator track for secondary Android experiments."
+    }
+  ]
+}

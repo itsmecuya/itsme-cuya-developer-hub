@@ -1,0 +1,54 @@
+{
+  "productId": "cuyax",
+  "sourceCommitSha": "d4bcc358d602328759e60a752bfeedee56f17940",
+  "files": {
+    "logo": {
+      "publicUrl": "/assets/products/cuyax/logo.svg",
+      "localRelativePath": "assets/products/cuyax/logo.svg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/assets/cuyax-mark.svg",
+      "sha256": "ae996913014ecf0399cafd85c640e52d277135d8f4b5f59b2dfb0db9a27f4f31",
+      "bytes": 1768,
+      "ext": ".svg"
+    },
+    "screenshot-1-cuyax-splash-theme": {
+      "publicUrl": "/assets/products/cuyax/screenshot-1-cuyax-splash-theme.png",
+      "localRelativePath": "assets/products/cuyax/screenshot-1-cuyax-splash-theme.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/01-splash-and-theme.png",
+      "sha256": "3fa8f030e41820884dc91e32c750b345a4156538782aded49afacc1c1770395d",
+      "bytes": 551602,
+      "ext": ".png"
+    },
+    "screenshot-2-cuyax-home-capture": {
+      "publicUrl": "/assets/products/cuyax/screenshot-2-cuyax-home-capture.png",
+      "localRelativePath": "assets/products/cuyax/screenshot-2-cuyax-home-capture.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/02-home-capture-deck.png",
+      "sha256": "78a9142377935f31bee9eb1d3353bc4648f261bb6a1eee55d03e1aece8a8b4fe",
+      "bytes": 328692,
+      "ext": ".png"
+    },
+    "screenshot-3-cuyax-download-queue": {
+      "publicUrl": "/assets/products/cuyax/screenshot-3-cuyax-download-queue.png",
+      "localRelativePath": "assets/products/cuyax/screenshot-3-cuyax-download-queue.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/03-download-bubble-queue.png",
+      "sha256": "3babd5aad39da77d4cb8a9f94a19212232d390420a32a22a4f693443c629a066",
+      "bytes": 318920,
+      "ext": ".png"
+    },
+    "screenshot-4-cuyax-settings-diagnostics": {
+      "publicUrl": "/assets/products/cuyax/screenshot-4-cuyax-settings-diagnostics.png",
+      "localRelativePath": "assets/products/cuyax/screenshot-4-cuyax-settings-diagnostics.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/04-settings-and-diagnostics.png",
+      "sha256": "4ab269348cbca1eb71dfa7f97f2fef7eb07b1cfb0304dee8771ee6680dda3fc5",
+      "bytes": 221013,
+      "ext": ".png"
+    },
+    "screenshot-5-cuyax-about-developer": {
+      "publicUrl": "/assets/products/cuyax/screenshot-5-cuyax-about-developer.png",
+      "localRelativePath": "assets/products/cuyax/screenshot-5-cuyax-about-developer.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYAX/main/screenshots/05-about-developer-and-qris.png",
+      "sha256": "27c02f1c9809f51c60c019412f4d441b6e8b586bbcc6c1d6e560a079c2189b69",
+      "bytes": 380112,
+      "ext": ".png"
+    }
+  }
+}

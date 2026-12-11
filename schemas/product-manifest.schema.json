@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://itsme-cuya-hub.vercel.app/schemas/product-manifest.schema.json",
+  "title": "ITSME CUYA Product Manifest v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "productId",
+    "name",
+    "slug",
+    "tagline",
+    "description",
+    "category",
+    "platform",
+    "lifecycleStage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.\\d+\\.\\d+$"
+    },
+    "manifestVersion": { "type": "string" },
+    "productId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 2 },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "tagline": { "type": "string", "minLength": 8 },
+    "description": { "type": "string", "minLength": 20 },
+    "developer": { "type": "string" },
+    "developerHandle": { "type": "string" },
+    "repository": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "website": { "type": ["string", "null"] },
+    "category": { "type": "string", "minLength": 2 },
+    "platform": { "type": "string", "minLength": 2 },
+    "license": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["released", "in_development"] },
+    "lifecycleStage": {
+      "type": "string",
+      "enum": ["development", "alpha", "beta", "stable", "deprecated", "discontinued"]
+    },
+    "supportStatus": {
+      "type": "string",
+      "enum": ["active", "maintenance", "limited", "internal-only", "end-of-support"]
+    },
+    "visibility": { "type": "string", "enum": ["public", "unlisted", "internal"] },
+    "featured": { "type": "boolean" },
+    "sortOrder": { "type": "number", "minimum": 0, "maximum": 10000 },
+    "recentlyUpdated": { "type": "boolean" },
+    "releaseChannel": {
+      "type": "string",
+      "enum": ["stable", "beta", "alpha", "canary", "internal"]
+    },
+    "showInLatestUpdates": { "type": "boolean" },
+    "badges": { "type": "array", "items": { "type": "string" } },
+    "accentColor": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" },
+    "packageName": { "type": ["string", "null"] },
+    "version": { "type": ["string", "null"] },
+    "versionCode": { "type": ["integer", "null"], "minimum": 1 },
+    "minAndroidVersion": { "type": ["string", "null"] },
+    "targetAndroidVersion": { "type": ["string", "null"] },
+    "architectures": { "type": "array", "items": { "type": "string" } },
+    "supportedPlatforms": { "type": "array", "items": { "type": "string" } },
+    "signingCertificateFingerprint": {
+      "type": ["string", "null"],
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "features": { "type": "array", "items": { "type": "string" } },
+    "documentation": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

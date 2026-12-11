@@ -1,0 +1,62 @@
+{
+  "productId": "cuyara-lite",
+  "sourceCommitSha": null,
+  "files": {
+    "logo": {
+      "publicUrl": "/assets/products/cuyara-lite/logo.jpg",
+      "localRelativePath": "assets/products/cuyara-lite/logo.jpg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/icons/cuyara-lite-logo.jpg",
+      "sha256": "42a027f41c63f9ae2ab0ac7c3ba4f97682f05cee6e3b81453c11abe6d2859230",
+      "bytes": 374723,
+      "ext": ".jpg"
+    },
+    "banner": {
+      "publicUrl": "/assets/products/cuyara-lite/banner.jpg",
+      "localRelativePath": "assets/products/cuyara-lite/banner.jpg",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/banner/cuyara-lite-banner.jpg",
+      "sha256": "780e2d535dae73317230d43875ea58ba0865135876158296cda2f28e3494b4b4",
+      "bytes": 682095,
+      "ext": ".jpg"
+    },
+    "screenshot-1-lite-dashboard": {
+      "publicUrl": "/assets/products/cuyara-lite/screenshot-1-lite-dashboard.png",
+      "localRelativePath": "assets/products/cuyara-lite/screenshot-1-lite-dashboard.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/screenshots/dashboard.png",
+      "sha256": "b506120b1d43741590103f4c8dd3d49cfbe8b3e50b5e053ef639e9e065c5269c",
+      "bytes": 223977,
+      "ext": ".png"
+    },
+    "screenshot-2-lite-connection": {
+      "publicUrl": "/assets/products/cuyara-lite/screenshot-2-lite-connection.png",
+      "localRelativePath": "assets/products/cuyara-lite/screenshot-2-lite-connection.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/screenshots/connection.png",
+      "sha256": "89e928a8bbfe89a044d15f897a54ffafe96949921f4dd8d3becb0daea5d0170b",
+      "bytes": 167448,
+      "ext": ".png"
+    },
+    "screenshot-3-lite-features": {
+      "publicUrl": "/assets/products/cuyara-lite/screenshot-3-lite-features.png",
+      "localRelativePath": "assets/products/cuyara-lite/screenshot-3-lite-features.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/screenshots/features.png",
+      "sha256": "a3c648378c208681fcab75ebf38fa7a6f4f58d6804ef028740f0c89812aa0c0a",
+      "bytes": 164277,
+      "ext": ".png"
+    },
+    "screenshot-4-lite-multibot": {
+      "publicUrl": "/assets/products/cuyara-lite/screenshot-4-lite-multibot.png",
+      "localRelativePath": "assets/products/cuyara-lite/screenshot-4-lite-multibot.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/screenshots/multibot.png",
+      "sha256": "46e9437ddadde3c39050ceb463dda4d8ca1ceb4292c0c29e6b28e64fe4fd175b",
+      "bytes": 151981,
+      "ext": ".png"
+    },
+    "screenshot-5-lite-tools": {
+      "publicUrl": "/assets/products/cuyara-lite/screenshot-5-lite-tools.png",
+      "localRelativePath": "assets/products/cuyara-lite/screenshot-5-lite-tools.png",
+      "sourceUrl": "https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/screenshots/tools.png",
+      "sha256": "50673fe082d7137d066d84b00a396a3429549d8eace3300ac654fa35aa7c55b8",
+      "bytes": 119947,
+      "ext": ".png"
+    }
+  }
+}

@@ -85,13 +85,29 @@ export function DownloadConfirmationModal({
           <div>
             <dt className="text-[#71717A]">Architecture</dt>
             <dd className="mt-0.5 font-mono text-[#F5F5F7]">
-              {product.architecture ?? 'Universal / Not specified'}
+              {product.architectures?.length
+                ? product.architectures.join(', ')
+                : (product.architecture ?? 'Universal / Not specified')}
             </dd>
           </div>
+          {product.minAndroidVersion && (
+            <div className="col-span-2">
+              <dt className="text-[#71717A]">Minimum Android</dt>
+              <dd className="mt-0.5 font-mono text-[#F5F5F7]">{product.minAndroidVersion}</dd>
+            </div>
+          )}
           <div className="col-span-2">
             <dt className="text-[#71717A]">Verified Source Host</dt>
             <dd className="mt-0.5 font-mono text-[#C4B5FD] break-all">{host}</dd>
           </div>
+          {product.signingCertificateFingerprint && (
+            <div className="col-span-2">
+              <dt className="text-[#71717A]">Signing Certificate (SHA-256)</dt>
+              <dd className="mt-0.5 font-mono text-[11px] text-[#A1A1AA] break-all">
+                {product.signingCertificateFingerprint}
+              </dd>
+            </div>
+          )}
           {product.sha256Checksum && (
             <div className="col-span-2">
               <dt className="text-[#71717A]">SHA-256 Checksum</dt>

@@ -508,21 +508,24 @@ test('universal workflow template matches Developer Hub receiver workflow and sa
   assert.equal(templateYaml.includes('\t'), false);
   assert.equal(receiverYaml.includes('\t'), false);
 
-  // Ensure strict release published + draft/prerelease exclusion
+  // Ensure dual triggers (release published + push to main content paths) and draft/prerelease exclusion
   assert.match(templateYaml, /release:\s*\n\s*types:\s*\[published\]/);
+  assert.match(templateYaml, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(
     templateYaml,
-    /if:\s*github\.event\.release\.draft\s*==\s*false\s*&&\s*github\.event\.release\.prerelease\s*==\s*false/
+    /github\.event\.release\.draft\s*==\s*false\s*&&\s*github\.event\.release\.prerelease\s*==\s*false/
   );
 
   // Ensure token secret is referenced safely and never printed
   assert.match(templateYaml, /\$\{\{\s*secrets\.DEVELOPER_HUB_DISPATCH_TOKEN\s*\}\}/);
   assert.equal(/(?:echo|printf)[^\n]*\$\{?DISPATCH_TOKEN\}?/.test(templateYaml), false);
 
-  // Ensure target repo, event type, and client_payload keys align with Developer Hub receiver
+  // Ensure target repo, event types, and client_payload keys align with Developer Hub receiver
   assert.ok(templateYaml.includes(HUB_DISPATCH_TARGET_REPO));
   assert.ok(templateYaml.includes(HUB_DISPATCH_EVENT_TYPE));
+  assert.ok(templateYaml.includes('product-content-updated'));
   assert.ok(receiverYaml.includes(HUB_DISPATCH_EVENT_TYPE));
+  assert.ok(receiverYaml.includes('product-content-updated'));
   assert.ok(templateYaml.includes('REPLACE_WITH_PRODUCT_NAME'));
   assert.ok(templateYaml.includes('client_payload:'));
   assert.ok(templateYaml.includes('release_url:'));

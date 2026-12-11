@@ -308,11 +308,15 @@ export function parseReleaseNotesBody(rawBody: string | null | undefined): {
       .replace(/<\/(p|div|tr)>/gi, '\n')
       .replace(/<[^>]+>/g, '');
   } else {
-    // Strip inline Markdown link wrappers [label](url) -> label
-    normalized = normalized.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1');
+    // Strip inline Markdown link wrappers [label](url) -> label and inline HTML formatting tags like <sub>
+    normalized = normalized
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/<\/?(?:sub|sup|b|i|em|strong|code|small|span|a)\b[^>]*>/gi, '');
   }
 
-  normalized = decodeHtmlEntities(normalized).replace(/\r\n/g, '\n');
+  normalized = decodeHtmlEntities(normalized)
+    .replace(/<\/?(?:sub|sup|b|i|em|strong|small|span)\b[^>]*>/gi, '')
+    .replace(/\r\n/g, '\n');
 
   const lines = normalized
     .split('\n')

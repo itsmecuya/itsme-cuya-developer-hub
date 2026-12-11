@@ -90,7 +90,7 @@ test('canDownloadProduct rejects released products without a valid HTTPS URL and
   const releasedHttpsUrl: Product = {
     ...products[0],
     status: 'released',
-    downloadUrl: 'https://github.com/itsme-cuya/cuyara-core/releases/download/v1.0.0/cuyara-core.apk',
+    downloadUrl: 'https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/CUYARA.Core.v1.0.0.1.apk',
   };
   assert.equal(canDownloadProduct(releasedHttpsUrl), true);
   assert.equal(isValidHttpsUrl('https://github.com'), true);

@@ -1,5 +1,5 @@
 # ==============================================================================
-# ITSME CUYA Developer Hub — Universal GitHub Release Dispatch Template
+# ITSME CUYA Developer Hub — Universal Product & Release Dispatch Template
 # ------------------------------------------------------------------------------
 # Salin file ini ke repository aplikasi Anda di:
 #   .github/workflows/notify-developer-hub.yml
@@ -13,33 +13,47 @@
 #                                   itsmecuya/itsme-cuya-developer-hub
 # ==============================================================================
 
-name: Notify Developer Hub on Release
+name: Notify Developer Hub
 
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths:
+      - 'developer-hub/**'
+      - 'docs/**'
+      - 'assets/**'
+      - 'screenshots/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'latest.json'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   notify-developer-hub:
-    name: Dispatch Release to ITSME CUYA Developer Hub
-    # Abaikan draft dan prerelease agar hanya release stabil yang memicu sinkronisasi
-    if: github.event.release.draft == false && github.event.release.prerelease == false
+    name: Dispatch Product Update to ITSME CUYA Developer Hub
+    # Abaikan draft dan prerelease saat dipicu event release
+    if: github.event_name != 'release' || (github.event.release.draft == false && github.event.release.prerelease == false)
     runs-on: ubuntu-latest
 
     env:
       # PLACEHOLDER: Ganti nilai ini dengan nama resmi aplikasi (contoh: "CUYAX")
       PRODUCT_NAME: "REPLACE_WITH_PRODUCT_NAME"
       TARGET_HUB_REPOSITORY: "itsmecuya/itsme-cuya-developer-hub"
-      DISPATCH_EVENT_TYPE: "product-release-published"
 
     steps:
       - name: Validate dispatch configuration and send repository_dispatch
         env:
           DISPATCH_TOKEN: ${{ secrets.DEVELOPER_HUB_DISPATCH_TOKEN }}
           SOURCE_REPOSITORY: ${{ github.repository }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
         run: |
@@ -60,29 +74,41 @@ jobs:
             exit 1
           fi
 
-          if [ -z "${RELEASE_TAG}" ]; then
-            echo "::error::Release tag_name is empty."
-            exit 1
-          fi
-
-          if ! printf '%s' "${RELEASE_URL}" | grep -Eq '^https://'; then
-            echo "::error::Release URL must start with https://."
-            exit 1
+          if [ "${EVENT_NAME}" = "release" ]; then
+            DISPATCH_EVENT_TYPE="product-release-published"
+            if [ -z "${RELEASE_TAG}" ]; then
+              echo "::error::Release tag_name is empty."
+              exit 1
+            fi
+            if ! printf '%s' "${RELEASE_URL}" | grep -Eq '^https://'; then
+              echo "::error::Release URL must start with https://."
+              exit 1
+            fi
+          else
+            DISPATCH_EVENT_TYPE="product-content-updated"
+            RELEASE_TAG=""
+            RELEASE_URL=""
           fi
 
           PAYLOAD=$(jq -n \
             --arg event_type "${DISPATCH_EVENT_TYPE}" \
             --arg product "${PRODUCT_NAME}" \
             --arg repository "${SOURCE_REPOSITORY}" \
+            --arg branch "${BRANCH_NAME}" \
+            --arg commit_sha "${COMMIT_SHA}" \
             --arg tag "${RELEASE_TAG}" \
             --arg release_url "${RELEASE_URL}" \
+            --arg event_id "${EVENT_NAME}-${RUN_ID}-${COMMIT_SHA}" \
             '{
               event_type: $event_type,
               client_payload: {
                 product: $product,
                 repository: $repository,
+                branch: $branch,
+                commit_sha: $commit_sha,
                 tag: $tag,
-                release_url: $release_url
+                release_url: $release_url,
+                event_id: $event_id
               }
             }')
 
@@ -109,4 +135,4 @@ jobs:
             exit 1
           fi
 
-          echo "Dispatched ${DISPATCH_EVENT_TYPE} for ${PRODUCT_NAME} (${SOURCE_REPOSITORY}@${RELEASE_TAG}) -> HTTP ${HTTP_STATUS}."
+          echo "Dispatched ${DISPATCH_EVENT_TYPE} for ${PRODUCT_NAME} (${SOURCE_REPOSITORY}@${COMMIT_SHA}) -> HTTP ${HTTP_STATUS}."

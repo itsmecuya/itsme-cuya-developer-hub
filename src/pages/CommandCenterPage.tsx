@@ -15,8 +15,10 @@ import {
 import { ConsoleSubNav } from '../components/ConsoleSubNav';
 import { ProductLogoSlot } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
+import syncStatusData from '../generated/syncStatus.json';
 import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
+import type { HubSyncStatusReport } from '../types/manifest';
 import {
   buildCommandCenterSnapshot,
   buildSanitizedDiagnosticReport,
@@ -24,6 +26,8 @@ import {
   type IntegrationHealthStatus,
 } from '../utils/commandCenter';
 import { buildProductPath } from '../utils/routes';
+
+const syncStatusReport = syncStatusData as HubSyncStatusReport;
 
 function HealthIndicator({ health }: { health: IntegrationHealthStatus }) {
   if (health === 'healthy') {
@@ -327,6 +331,112 @@ export function CommandCenterPage() {
               </div>
             </div>
           </article>
+        </div>
+      </section>
+
+      {/* 2b. Automated Upstream Sync & Migration Observability */}
+      <section aria-labelledby="sync-engine-heading" className="mt-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#1F212D] pb-4">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+              Manifest &amp; Asset Engine
+            </p>
+            <h2 id="sync-engine-heading" className="mt-1.5 font-display text-2xl font-bold text-[#F5F5F7]">
+              Automated Catalog Synchronization Report
+            </h2>
+            <p className="mt-1 text-xs text-[#A1A1AA]">
+              Generated snapshot from upstream product manifests, local asset imports, repository docs, and changelogs.
+            </p>
+          </div>
+          <span className="font-mono text-xs text-[#C4B5FD]">
+            Status: {syncStatusReport.overallStatus} · Event: {syncStatusReport.eventType}
+          </span>
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 border border-[#1F212D] bg-[#13141C] text-xs sm:grid-cols-4 studio-surface-bevel">
+          <div className="border-b border-r border-[#1F212D] p-4 sm:border-b-0">
+            <dt className="text-[#71717A]">Manifest-Synced Apps</dt>
+            <dd className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#F5F5F7]">
+              {syncStatusReport.totals.syncedProducts}/{syncStatusReport.totals.totalProducts}
+            </dd>
+          </div>
+          <div className="border-b border-[#1F212D] p-4 sm:border-b-0 sm:border-r">
+            <dt className="text-[#71717A]">Imported Local Assets</dt>
+            <dd className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#C4B5FD]">
+              {syncStatusReport.totals.importedAssets}
+            </dd>
+          </div>
+          <div className="border-r border-[#1F212D] p-4">
+            <dt className="text-[#71717A]">Imported Doc Sections</dt>
+            <dd className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[#F5F5F7]">
+              {syncStatusReport.totals.importedDocs}
+            </dd>
+          </div>
+          <div className="p-4">
+            <dt className="text-[#71717A]">Last Engine Sync</dt>
+            <dd className="mt-1.5 font-mono text-xs tabular-nums text-[#A1A1AA]">
+              {syncStatusReport.lastSuccessfulSyncAt
+                ? syncStatusReport.lastSuccessfulSyncAt.slice(0, 19).replace('T', ' ') + ' UTC'
+                : 'Not recorded'}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-4 overflow-x-auto border border-[#1F212D]">
+          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#1F212D] bg-[#11121A] font-mono text-[11px] uppercase text-[#71717A]">
+                <th className="px-4 py-3 font-medium">Product</th>
+                <th className="px-3 py-3 font-medium">Manifest Source</th>
+                <th className="px-3 py-3 font-medium">Migration Status</th>
+                <th className="px-3 py-3 font-medium">Commit</th>
+                <th className="px-3 py-3 font-medium">Assets</th>
+                <th className="px-3 py-3 font-medium">Docs</th>
+                <th className="px-4 py-3 font-medium">Notes / Warnings</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#1F212D]">
+              {syncStatusReport.products.map((item) => (
+                <tr key={item.productId} className="hover:bg-[#13141C]/60">
+                  <td className="px-4 py-3 font-medium text-[#F5F5F7]">
+                    {item.productName}
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[#A1A1AA]">
+                    {item.manifestSource}
+                  </td>
+                  <td className="px-3 py-3 font-mono">
+                    <span
+                      className={
+                        item.migrationStatus === 'synced'
+                          ? 'text-emerald-400'
+                          : item.migrationStatus === 'pending-manifest'
+                            ? 'text-amber-300'
+                            : 'text-[#71717A]'
+                      }
+                    >
+                      {item.migrationStatus}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 font-mono text-[#A1A1AA]">
+                    {item.sourceCommitSha ? item.sourceCommitSha.slice(0, 7) : '—'}
+                  </td>
+                  <td className="px-3 py-3 font-mono tabular-nums text-[#F5F5F7]">
+                    {item.importedAssetsCount}
+                  </td>
+                  <td className="px-3 py-3 font-mono tabular-nums text-[#F5F5F7]">
+                    {item.importedDocsCount}
+                  </td>
+                  <td className="px-4 py-3 text-[#A1A1AA]">
+                    {item.validationErrors.length > 0
+                      ? item.validationErrors[0]
+                      : item.validationWarnings.length > 0
+                        ? item.validationWarnings[0]
+                        : 'Verified cleanly'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 

@@ -289,7 +289,12 @@ ${description.trim() || '- Describe steps to reproduce, expected behavior, and o
                 <div>
                   <p className="font-medium text-[#F5F5F7]">Privacy &amp; Support Scope</p>
                   <p className="mt-1 leading-relaxed text-[#A1A1AA]">
-                    Official support covers Released builds only (CUYARA Core, CUYARA Lite) and Developer Hub infrastructure. No telemetry forms or background tracking run on this page.
+                    Official support covers Released builds only (
+                    {products
+                      .filter((p) => p.status === 'released')
+                      .map((p) => p.name)
+                      .join(', ') || 'Released applications'}
+                    ) and Developer Hub infrastructure. No telemetry forms or background tracking run on this page.
                   </p>
                 </div>
               </div>
