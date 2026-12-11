@@ -185,6 +185,7 @@ export function createProductRegistration(input: ProductRegistrationInput): Prod
     checksumUrl: isReleased ? (input.checksumUrl ?? null) : null,
     updatedAt: isReleased ? (input.releaseDate ?? null) : null,
     releaseDate: isReleased ? (input.releaseDate ?? null) : null,
+    releasePublishedAt: null,
     releaseNotes: isReleased ? (input.releaseNotes ?? null) : null,
     repositoryUrl: isReleased ? repositoryUrl : null,
     downloadUrl: isReleased ? (input.downloadUrl ?? null) : null,
@@ -308,6 +309,195 @@ export function validateProductCatalog(catalog: Product[]): string[] {
   return issues;
 }
 
+export type CatalogSortMode =
+  | 'featured'
+  | 'newest-release'
+  | 'latest-updated'
+  | 'alphabetical';
+
+const LIFECYCLE_STAGE_RANK: Record<ProductLifecycleStage, number> = {
+  stable: 0,
+  beta: 1,
+  testing: 2,
+  development: 3,
+  planning: 4,
+  deprecated: 5,
+  archived: 6,
+};
+
+/**
+ * Parses an ISO-8601 timestamp or YYYY-MM-DD calendar date into UTC epoch milliseconds.
+ * Returns null for missing, placeholder, or invalid strings (never invents a date).
+ */
+export function parseIsoTimestampMs(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // Date-only ISO string (YYYY-MM-DD) -> midnight UTC
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const ms = Date.parse(`${trimmed}T00:00:00.000Z`);
+    return Number.isFinite(ms) ? ms : null;
+  }
+
+  // Full ISO timestamp (must start with YYYY-MM-DDT)
+  if (/^\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
+    const ms = Date.parse(trimmed);
+    return Number.isFinite(ms) ? ms : null;
+  }
+
+  return null;
+}
+
+/**
+ * Resolves the authoritative verified release publication timestamp (epoch ms) for a product.
+ * Strictly uses release metadata (`releasePublishedAt`, latest `versionHistory` `publishedAt`,
+ * `releaseDate`, or latest `versionHistory` `releaseDate`) — NEVER manifest modification time
+ * or `syncMetadata.syncedAt`. Returns null if no verified release timestamp exists.
+ */
+export function getVerifiedReleaseTimestampMs(product: Product): number | null {
+  const latestHistory = product.versionHistory?.[0];
+  const candidates = [
+    product.releasePublishedAt,
+    latestHistory?.publishedAt,
+    product.releaseDate,
+    latestHistory?.releaseDate,
+  ];
+  for (const candidate of candidates) {
+    const ms = parseIsoTimestampMs(candidate);
+    if (ms !== null) return ms;
+  }
+  return null;
+}
+
+/**
+ * Resolves the latest update timestamp (epoch ms) for "Latest updated" sorting.
+ * Uses the newer of verified release timestamp and `updatedAt` (breaking same-day ties
+ * with exact release publication time when available).
+ */
+export function getLatestUpdateTimestampMs(product: Product): number | null {
+  const releaseMs = getVerifiedReleaseTimestampMs(product);
+  const updatedMs = parseIsoTimestampMs(product.updatedAt);
+
+  if (releaseMs !== null && updatedMs !== null) {
+    // If updatedAt is date-only on the same calendar day as releasePublishedAt,
+    // keep the higher-precision releasePublishedAt timestamp.
+    const releaseDateOnly = new Date(releaseMs).toISOString().slice(0, 10);
+    if (product.updatedAt?.trim() === releaseDateOnly) {
+      return releaseMs;
+    }
+    return Math.max(releaseMs, updatedMs);
+  }
+
+  return releaseMs ?? updatedMs;
+}
+
+/**
+ * Formats a product's verified release date/time for UI display without inventing missing dates.
+ */
+export function formatVerifiedReleaseDateLabel(product: Product): string {
+  const iso = product.releasePublishedAt ?? product.versionHistory?.[0]?.publishedAt ?? null;
+  const parsedIso = parseIsoTimestampMs(iso);
+  if (parsedIso !== null && iso && /^\d{4}-\d{2}-\d{2}T/.test(iso.trim())) {
+    const d = new Date(parsedIso);
+    const yyyy = d.getUTCFullYear();
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const min = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd} · ${hh}:${min} UTC`;
+  }
+  if (product.releaseDate && parseIsoTimestampMs(product.releaseDate) !== null) {
+    return product.releaseDate;
+  }
+  return 'Release date unavailable';
+}
+
+function compareStableNameIdFallback(a: Product, b: Product): number {
+  const nameDiff = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+  if (nameDiff !== 0) return nameDiff;
+  return a.id.localeCompare(b.id);
+}
+
+/**
+ * Canonical All Products catalog ordering:
+ * 1. Explicit `featured` priority (`featured: true` first)
+ * 2. Explicit `sortOrder` ascending
+ * 3. Configured lifecycle/status rules (`released` before `in_development`, then stage rank)
+ * 4. Verified release timestamp descending
+ * 5. Stable deterministic fallback (name, then id)
+ */
+export function sortCatalogProducts(catalog: Product[]): Product[] {
+  return [...catalog].sort((a, b) => {
+    const featDiff = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    if (featDiff !== 0) return featDiff;
+
+    const orderDiff = (a.sortOrder ?? 100) - (b.sortOrder ?? 100);
+    if (orderDiff !== 0) return orderDiff;
+
+    const statusDiff =
+      (a.status === 'released' ? 0 : 1) - (b.status === 'released' ? 0 : 1);
+    if (statusDiff !== 0) return statusDiff;
+
+    const stageDiff =
+      LIFECYCLE_STAGE_RANK[getProductLifecycleStage(a)] -
+      LIFECYCLE_STAGE_RANK[getProductLifecycleStage(b)];
+    if (stageDiff !== 0) return stageDiff;
+
+    const aRel = getVerifiedReleaseTimestampMs(a);
+    const bRel = getVerifiedReleaseTimestampMs(b);
+    if (aRel !== null && bRel !== null && aRel !== bRel) return bRel - aRel;
+    if (aRel !== null && bRel === null) return -1;
+    if (aRel === null && bRel !== null) return 1;
+
+    return compareStableNameIdFallback(a, b);
+  });
+}
+
+/**
+ * Sorts any product list by the selected user-visible catalog sort mode.
+ */
+export function sortProductsByMode(catalog: Product[], mode: CatalogSortMode): Product[] {
+  if (mode === 'featured') {
+    return sortCatalogProducts(catalog);
+  }
+
+  if (mode === 'alphabetical') {
+    return [...catalog].sort(compareStableNameIdFallback);
+  }
+
+  if (mode === 'newest-release') {
+    return [...catalog].sort((a, b) => {
+      const aTs = getVerifiedReleaseTimestampMs(a);
+      const bTs = getVerifiedReleaseTimestampMs(b);
+      if (aTs !== null && bTs !== null && aTs !== bTs) return bTs - aTs;
+      if (aTs !== null && bTs === null) return -1;
+      if (aTs === null && bTs !== null) return 1;
+
+      const statusDiff =
+        (a.status === 'released' ? 0 : 1) - (b.status === 'released' ? 0 : 1);
+      if (statusDiff !== 0) return statusDiff;
+
+      return compareStableNameIdFallback(a, b);
+    });
+  }
+
+  // 'latest-updated'
+  return [...catalog].sort((a, b) => {
+    const aTs = getLatestUpdateTimestampMs(a);
+    const bTs = getLatestUpdateTimestampMs(b);
+    if (aTs !== null && bTs !== null && aTs !== bTs) return bTs - aTs;
+    if (aTs !== null && bTs === null) return -1;
+    if (aTs === null && bTs !== null) return 1;
+
+    const statusDiff =
+      (a.status === 'released' ? 0 : 1) - (b.status === 'released' ? 0 : 1);
+    if (statusDiff !== 0) return statusDiff;
+
+    return compareStableNameIdFallback(a, b);
+  });
+}
+
 export function getReleasedProducts(catalog: Product[]): Product[] {
   return catalog.filter((p) => p.status === 'released');
 }
@@ -316,12 +506,56 @@ export function getInDevelopmentProducts(catalog: Product[]): Product[] {
   return catalog.filter((p) => p.status === 'in_development');
 }
 
+/**
+ * FEATURED PRODUCTS ordering:
+ * Strictly honors explicit `featured: true` and `sortOrder` ascending configuration,
+ * preserving curated flagship placement with deterministic tie-breakers.
+ */
 export function getFeaturedProducts(catalog: Product[]): Product[] {
-  return catalog.filter((p) => p.featured);
+  return catalog
+    .filter((p) => Boolean(p.featured))
+    .sort((a, b) => {
+      const orderDiff = (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER);
+      if (orderDiff !== 0) return orderDiff;
+
+      const statusDiff =
+        (a.status === 'released' ? 0 : 1) - (b.status === 'released' ? 0 : 1);
+      if (statusDiff !== 0) return statusDiff;
+
+      const aTs = getVerifiedReleaseTimestampMs(a);
+      const bTs = getVerifiedReleaseTimestampMs(b);
+      if (aTs !== null && bTs !== null && aTs !== bTs) return bTs - aTs;
+      if (aTs !== null && bTs === null) return -1;
+      if (aTs === null && bTs !== null) return 1;
+
+      return compareStableNameIdFallback(a, b);
+    });
+}
+
+/**
+ * LATEST RELEASES ordering:
+ * Strictly sorts released products by their actual verified latest release timestamp, newest first.
+ * NEVER prioritizes `featured`, `sortOrder`, alphabetical order, or `lifecycleStage` over release recency.
+ * Missing timestamps are placed deterministically after verified timestamps without inventing dates.
+ */
+export function getLatestReleasesProducts(catalog: Product[]): Product[] {
+  return catalog
+    .filter((p) => p.status === 'released')
+    .sort((a, b) => {
+      const aTs = getVerifiedReleaseTimestampMs(a);
+      const bTs = getVerifiedReleaseTimestampMs(b);
+      if (aTs !== null && bTs !== null && aTs !== bTs) return bTs - aTs;
+      if (aTs !== null && bTs === null) return -1;
+      if (aTs === null && bTs !== null) return 1;
+
+      // Documented deterministic fallback when both lack timestamps or tie to the millisecond:
+      // compare name ascending, then id ascending (never sortOrder or featured).
+      return compareStableNameIdFallback(a, b);
+    });
 }
 
 export function getRecentlyUpdatedProducts(catalog: Product[]): Product[] {
-  return catalog.filter((p) => p.status === 'released' && (p.recentlyUpdated || Boolean(p.updatedAt)));
+  return getLatestReleasesProducts(catalog);
 }
 
 export function findProductBySlugOrId(catalog: Product[], slugOrId: string): Product | undefined {
@@ -471,6 +705,9 @@ export function filterProducts(
       product.category,
       product.platform,
       product.packageName ?? '',
+      product.githubRepo ?? '',
+      ...(product.keywords ?? []),
+      ...(product.supportedPlatforms ?? []),
     ]
       .join(' ')
       .toLowerCase();

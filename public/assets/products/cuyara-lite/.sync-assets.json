@@ -1,6 +1,6 @@
 {
   "productId": "cuyara-lite",
-  "sourceCommitSha": null,
+  "sourceCommitSha": "6414ba1b2eeb2cf77888c9a30f02391c5f3b9e72",
   "files": {
     "logo": {
       "publicUrl": "/assets/products/cuyara-lite/logo.jpg",

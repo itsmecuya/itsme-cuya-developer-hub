@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { products } from '../data/products';
+import { generatedProducts, generatedUpdatePosts } from '../generated/productCatalog';
 import { documentationByProduct } from '../data/documentation';
 import { updatePosts } from '../data/updates';
 import {
@@ -11,18 +14,25 @@ import {
   filterProducts,
   filterUpdates,
   formatSupportStatusText,
+  formatVerifiedReleaseDateLabel,
+  getFeaturedProducts,
   getInDevelopmentProducts,
+  getLatestReleasesProducts,
   getProductCategories,
   getProductLifecycleCounts,
   getReleasedProducts,
+  getVerifiedReleaseTimestampMs,
   isAllowedReleaseHostUrl,
   isValidGitHubRepoSlug,
   isValidHttpsUrl,
   isValidSha256Hex,
   resolveDownloadRequest,
   searchDocumentation,
+  sortCatalogProducts,
+  sortProductsByMode,
   validateProductCatalog,
 } from './catalog';
+import { buildProductPath, parseRoute } from './routes';
 import type { ChangelogEntry, Product } from '../types/hub';
 
 test('central catalog passes all integrity & status validation invariants', () => {
@@ -299,4 +309,211 @@ test('formatSupportStatusText, relatedProductIds integrity, and detectMetadataRe
   const issues = validateProductCatalog(brokenRelation);
   assert.ok(issues.some((m) => m.includes('cannot reference itself')));
   assert.ok(issues.some((m) => m.includes('unknown relatedProductId')));
+});
+
+test('Latest Releases sorts CUYAX first based on actual verified release timestamp (newest first)', () => {
+  const latest = getLatestReleasesProducts(products);
+  assert.deepEqual(
+    latest.map((p) => p.id),
+    ['cuyax', 'cuyara-lite', 'cuyara-core']
+  );
+
+  const cuyax = latest[0];
+  const lite = latest[1];
+  const core = latest[2];
+  const cuyaxTs = getVerifiedReleaseTimestampMs(cuyax);
+  const liteTs = getVerifiedReleaseTimestampMs(lite);
+  const coreTs = getVerifiedReleaseTimestampMs(core);
+
+  assert.ok(cuyaxTs !== null && liteTs !== null && coreTs !== null);
+  assert.ok(cuyaxTs > liteTs, 'CUYAX verified release timestamp must be newer than CUYARA Lite');
+  assert.ok(liteTs > coreTs, 'CUYARA Lite verified release timestamp must be newer than CUYARA Core');
+  assert.equal(generatedUpdatePosts[0]?.relatedProductId, 'cuyax');
+});
+
+test('Featured ordering does not override Latest Releases ordering, and old sortOrder cannot override release recency', () => {
+  const featured = getFeaturedProducts(products);
+  assert.deepEqual(
+    featured.map((p) => p.id),
+    ['cuyara-core', 'cuyara-lite', 'cuyax']
+  );
+
+  // Synthetic test: non-featured product with high sortOrder (999) and newest release timestamp
+  // must still rank #1 in Latest Releases ahead of featured sortOrder=1 products.
+  const olderFeatured: Product = {
+    ...products[0],
+    id: 'older-featured',
+    name: 'Alpha Featured',
+    featured: true,
+    sortOrder: 1,
+    status: 'released',
+    lifecycleStage: 'stable',
+    releaseDate: '2026-12-10',
+    releasePublishedAt: '2026-12-10T10:00:00Z',
+    versionHistory: [],
+  };
+  const newerUnfeatured: Product = {
+    ...products[2],
+    id: 'newer-unfeatured',
+    name: 'Zeta Fresh Release',
+    featured: false,
+    sortOrder: 999,
+    status: 'released',
+    lifecycleStage: 'beta',
+    releaseDate: '2026-12-11',
+    releasePublishedAt: '2026-12-11T12:00:00Z',
+    versionHistory: [],
+  };
+
+  const latest = getLatestReleasesProducts([olderFeatured, newerUnfeatured]);
+  assert.deepEqual(
+    latest.map((p) => p.id),
+    ['newer-unfeatured', 'older-featured']
+  );
+
+  const curatedFeatured = getFeaturedProducts([olderFeatured, newerUnfeatured]);
+  assert.deepEqual(
+    curatedFeatured.map((p) => p.id),
+    ['older-featured']
+  );
+});
+
+test('Missing release dates are handled deterministically without inventing dates or using manifest updatedAt', () => {
+  const verified: Product = {
+    ...products[0],
+    id: 'verified-app',
+    name: 'Zeta Verified',
+    sortOrder: 90,
+    releaseDate: '2026-12-01',
+    releasePublishedAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-01',
+    versionHistory: [],
+  };
+  const missingDateB: Product = {
+    ...products[1],
+    id: 'missing-b',
+    name: 'Beta Missing Date',
+    sortOrder: 1,
+    featured: true,
+    releaseDate: null,
+    releasePublishedAt: null,
+    updatedAt: '2026-12-20', // Manifest modification date must NEVER act as release timestamp
+    versionHistory: [],
+  };
+  const missingDateA: Product = {
+    ...products[2],
+    id: 'missing-a',
+    name: 'Alpha Missing Date',
+    sortOrder: 50,
+    featured: false,
+    releaseDate: null,
+    releasePublishedAt: null,
+    updatedAt: '2026-12-19',
+    versionHistory: [],
+  };
+
+  assert.equal(getVerifiedReleaseTimestampMs(missingDateB), null);
+  assert.equal(formatVerifiedReleaseDateLabel(missingDateB), 'Release date unavailable');
+
+  const ordered = getLatestReleasesProducts([missingDateB, missingDateA, verified]);
+  assert.deepEqual(
+    ordered.map((p) => p.id),
+    ['verified-app', 'missing-a', 'missing-b']
+  );
+});
+
+test('Generated catalog is the authoritative homepage data source without hardcoded product IDs', () => {
+  assert.equal(products, generatedProducts);
+  assert.deepEqual(
+    products.map((p) => p.id),
+    generatedProducts.map((p) => p.id)
+  );
+
+  const homePageSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/HomePage.tsx'),
+    'utf8'
+  );
+  assert.equal(homePageSource.includes('baselineCatalog'), false);
+  assert.equal(homePageSource.includes("from '../data/updates'"), false);
+  assert.ok(homePageSource.includes('useReleases()'));
+  assert.ok(homePageSource.includes('getLatestReleasesProducts'));
+  assert.ok(homePageSource.includes('getFeaturedProducts'));
+  assert.ok(homePageSource.includes('sortProductsByMode'));
+});
+
+test('All Products sort modes (featured, newest-release, latest-updated, alphabetical) produce distinct, accurate arrays', () => {
+  const featured = sortProductsByMode(products, 'featured').map((p) => p.id);
+  const newestRelease = sortProductsByMode(products, 'newest-release').map((p) => p.id);
+  const latestUpdated = sortProductsByMode(products, 'latest-updated').map((p) => p.id);
+  const alphabetical = sortProductsByMode(products, 'alphabetical').map((p) => p.id);
+
+  assert.deepEqual(featured, [
+    'cuyara-core',
+    'cuyara-lite',
+    'cuyax',
+    'cuyara-pro',
+    'dompet-detective',
+    'ourspace',
+    'other-android-projects',
+  ]);
+  assert.deepEqual(newestRelease.slice(0, 3), ['cuyax', 'cuyara-lite', 'cuyara-core']);
+  assert.deepEqual(latestUpdated.slice(0, 3), ['cuyax', 'cuyara-lite', 'cuyara-core']);
+  assert.deepEqual(alphabetical, [
+    'cuyara-core',
+    'cuyara-lite',
+    'cuyara-pro',
+    'cuyax',
+    'dompet-detective',
+    'other-android-projects',
+    'ourspace',
+  ]);
+
+  assert.notDeepEqual(featured, newestRelease);
+  assert.notDeepEqual(featured, alphabetical);
+  assert.notDeepEqual(newestRelease, alphabetical);
+});
+
+test('Product detail and download routes resolve cleanly for all generated catalog products', () => {
+  for (const product of generatedProducts) {
+    const detailRoute = parseRoute(buildProductPath(product.slug));
+    assert.equal(detailRoute.page, 'product-detail');
+    if (detailRoute.page === 'product-detail') {
+      assert.equal(detailRoute.slug, product.slug);
+    }
+
+    const dlRoute = parseRoute(`/downloads/${product.slug}`);
+    assert.equal(dlRoute.page, 'downloads');
+    if (dlRoute.page === 'downloads') {
+      assert.equal(dlRoute.requestedSlug, product.slug);
+    }
+
+    const resolution = resolveDownloadRequest(generatedProducts, product.slug);
+    if (product.status === 'released') {
+      assert.equal(resolution.status, 'allowed');
+    } else {
+      assert.equal(resolution.status, 'blocked_in_development');
+    }
+  }
+});
+
+test('Homepage ordering functions remain deterministic across repeated runs and shuffled inputs', () => {
+  const reversed = [...generatedProducts].reverse();
+  const rotated = [...generatedProducts.slice(3), ...generatedProducts.slice(0, 3)];
+
+  assert.deepEqual(
+    getFeaturedProducts(reversed).map((p) => p.id),
+    getFeaturedProducts(generatedProducts).map((p) => p.id)
+  );
+  assert.deepEqual(
+    getLatestReleasesProducts(reversed).map((p) => p.id),
+    getLatestReleasesProducts(generatedProducts).map((p) => p.id)
+  );
+  assert.deepEqual(
+    sortCatalogProducts(rotated).map((p) => p.id),
+    sortCatalogProducts(generatedProducts).map((p) => p.id)
+  );
+  assert.deepEqual(
+    sortProductsByMode(rotated, 'newest-release').map((p) => p.id),
+    sortProductsByMode(generatedProducts, 'newest-release').map((p) => p.id)
+  );
 });

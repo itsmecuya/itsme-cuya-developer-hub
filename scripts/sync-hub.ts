@@ -10,7 +10,11 @@ import { runCatalogSync, type SyncExecutionMode } from '../src/sync/catalogGener
 import type { ChangelogEntry, Product, ProductDocumentation } from '../src/types/hub';
 import type { ProductRegistryConfig } from '../src/types/manifest';
 
-import { validateProductCatalog } from '../src/utils/catalog';
+import {
+  parseIsoTimestampMs,
+  sortCatalogProducts,
+  validateProductCatalog,
+} from '../src/utils/catalog';
 import {
   validateAndNormalizeManifest,
   validateRegisteredRepository,
@@ -118,7 +122,36 @@ async function runOfflineValidation(rootDir: string, registry: ProductRegistryCo
     errors.push('Generated catalog src/generated/productCatalog.ts is missing or empty.');
   } else {
     errors.push(...validateProductCatalog(prev.products));
+
+    const generatedById = new Map(prev.products.map((p) => [p.id, p]));
+    for (const entry of registry.products) {
+      if (!generatedById.has(entry.productId)) {
+        errors.push(
+          `Registry product "${entry.productId}" is missing from src/generated/productCatalog.ts.`
+        );
+      }
+    }
+
+    const expectedOrder = sortCatalogProducts(prev.products).map((p) => p.id);
+    const actualOrder = prev.products.map((p) => p.id);
+    if (expectedOrder.join(',') !== actualOrder.join(',')) {
+      errors.push(
+        `Generated catalog product order [${actualOrder.join(', ')}] differs from canonical order [${expectedOrder.join(', ')}]. Run "npm run sync".`
+      );
+    }
+
     for (const product of prev.products) {
+      if (product.releasePublishedAt && parseIsoTimestampMs(product.releasePublishedAt) === null) {
+        errors.push(
+          `Product "${product.id}" has invalid releasePublishedAt timestamp "${product.releasePublishedAt}".`
+        );
+      }
+      if (product.releaseDate && parseIsoTimestampMs(product.releaseDate) === null) {
+        errors.push(
+          `Product "${product.id}" has invalid releaseDate "${product.releaseDate}".`
+        );
+      }
+
       const localPaths = [
         product.logo.assetUrl,
         product.banner?.src,

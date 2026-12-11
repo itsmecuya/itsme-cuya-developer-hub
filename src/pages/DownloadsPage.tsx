@@ -8,8 +8,9 @@ import { Link, useRouter } from '../lib/router';
 import type { Product } from '../types/hub';
 import {
   canDownloadProduct,
+  formatVerifiedReleaseDateLabel,
   getInDevelopmentProducts,
-  getReleasedProducts,
+  getLatestReleasesProducts,
   hasGitHubReleaseUrl,
   isValidSha256Hex,
   resolveDownloadRequest,
@@ -31,8 +32,8 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
     refreshReleases,
   } = useReleases();
   const { search } = useRouter();
-  const releasedProducts = getReleasedProducts(products);
-  const inDevProducts = getInDevelopmentProducts(products);
+  const releasedProducts = useMemo(() => getLatestReleasesProducts(products), [products]);
+  const inDevProducts = useMemo(() => getInDevelopmentProducts(products), [products]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const excludedReleaseTagCount = useMemo(
     () =>
@@ -249,7 +250,7 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                     <div className="flex items-center justify-between py-2.5">
                       <dt className="text-[#71717A]">Published Date</dt>
                       <dd className="font-mono tabular-nums text-[#A1A1AA]">
-                        {product.updatedAt ?? 'Pending'}
+                        {formatVerifiedReleaseDateLabel(product)}
                       </dd>
                     </div>
                   </dl>

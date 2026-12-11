@@ -3,19 +3,23 @@ import { ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from '../lib/router';
 import { useReleases } from '../lib/releases';
-import { getInDevelopmentProducts, getReleasedProducts } from '../utils/catalog';
+import {
+  formatVerifiedReleaseDateLabel,
+  getInDevelopmentProducts,
+  getLatestReleasesProducts,
+} from '../utils/catalog';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
 import { AndroidDeviceFrame } from './AndroidDeviceFrame';
 import { StatusLabel } from './StatusLabel';
 
 /**
  * Interactive studio console for the Hero section.
- * Presents released Android flagships alongside the active development index
- * using layered depth and crisp hairlines rather than closed boxes.
+ * Presents released Android flagships (ordered by latest verified release)
+ * alongside the active development index using layered depth and crisp hairlines.
  */
 export function HeroEcosystemStage() {
   const { products } = useReleases();
-  const released = getReleasedProducts(products);
+  const released = getLatestReleasesProducts(products);
   const inDev = getInDevelopmentProducts(products);
   const [selectedId, setSelectedId] = useState<string>(released[0]?.id ?? products[0].id);
 
@@ -95,6 +99,13 @@ export function HeroEcosystemStage() {
             <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
               {activeProduct.tagline}
             </p>
+            {activeProduct.status === 'released' && (
+              <p className="mt-2 font-mono text-[11px] tabular-nums text-[#71717A]">
+                {activeProduct.version ? `v${activeProduct.version}` : 'Version pending'}
+                {activeProduct.versionCode ? ` · Build ${activeProduct.versionCode}` : ''}
+                {` · ${formatVerifiedReleaseDateLabel(activeProduct)}`}
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-5 text-xs">
               <Link
                 to={buildProductPath(activeProduct.slug)}

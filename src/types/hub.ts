@@ -72,6 +72,8 @@ export interface ProductVersionHistoryItem {
   tagName?: string;
   versionCode?: number;
   releaseDate: string;
+  /** Verified ISO 8601 release publication timestamp from GitHub Releases (never manifest edit time). */
+  publishedAt?: string | null;
   summary: string;
   architecture?: string;
   apkSize?: string;
@@ -214,6 +216,8 @@ export interface Product {
   troubleshooting?: ProductTroubleshootingItem[];
   updatedAt: string | null;
   releaseDate: string | null;
+  /** Verified ISO 8601 release publication timestamp from GitHub Releases (never manifest edit time). */
+  releasePublishedAt?: string | null;
   releaseNotes: string | null;
   repositoryUrl: string | null;
   /** Official direct APK download URL (HTTPS). Must remain null while status is 'in_development'. */

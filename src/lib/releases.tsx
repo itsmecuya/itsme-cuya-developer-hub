@@ -1,14 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { changelogEntries as baselineChangelogEntries } from '../data/changelog';
-import { products as baselineProducts } from '../data/products';
+import { catalogGeneratedAt, products as baselineProducts } from '../data/products';
+import { updatePosts as baselineUpdatePosts } from '../data/updates';
 import type {
   ChangelogEntry,
   ExcludedReleaseTagInfo,
   IncompleteReleaseNotice,
   Product,
   ReleaseChangeEvent,
+  UpdatePost,
   WorkflowRunSummary,
 } from '../types/hub';
+import { getLatestReleasesProducts } from '../utils/catalog';
 import {
   applyReleaseHistoryToProduct,
   applyReleaseSnapshotToProduct,
@@ -26,6 +29,8 @@ import { getHubEventLogs, type HubEventLogEntry } from '../utils/logger';
 interface ReleaseContextValue {
   products: Product[];
   changelogEntries: ChangelogEntry[];
+  updatePosts: UpdatePost[];
+  catalogGeneratedAt: string;
   historyByRepo: Record<string, ParsedReleaseSnapshot[]>;
   excludedTagsByRepo: Record<string, ExcludedReleaseTagInfo[]>;
   releaseChanges: ReleaseChangeEvent[];
@@ -54,8 +59,8 @@ function hydrateInitialState(): {
   syncedAt: string | null;
   usedCache: boolean;
 } {
-  const cache = readReleaseCache();
-  const intelCache = readIntelligenceCache();
+  const cache = readReleaseCache(catalogGeneratedAt);
+  const intelCache = readIntelligenceCache(catalogGeneratedAt);
   const snapshots: Record<string, ParsedReleaseSnapshot> = {};
 
   for (const [repo, rec] of Object.entries(cache)) {
@@ -127,8 +132,8 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
     setIsSyncing(true);
     try {
       const [result, intel] = await Promise.all([
-        syncProductReleases(baselineProducts, { force }),
-        syncReleaseIntelligence(baselineProducts, { force }),
+        syncProductReleases(baselineProducts, { force, catalogGeneratedAt }),
+        syncReleaseIntelligence(baselineProducts, { force, catalogGeneratedAt }),
       ]);
 
       const mergedProducts = result.products.map((product) => {
@@ -219,10 +224,43 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
     [products]
   );
 
+  const updatePosts = useMemo<UpdatePost[]>(() => {
+    const latestReleased = getLatestReleasesProducts(products).filter(
+      (p) => p.showInLatestUpdates !== false && Boolean(p.releasePublishedAt || p.releaseDate)
+    );
+    const releasePosts: UpdatePost[] = latestReleased.map((product) => ({
+      id: `release-${product.id}-${product.version ?? 'latest'}`,
+      title: `${product.name}${product.version ? ` v${product.version}` : ''}${
+        product.versionCode ? ` (Build ${product.versionCode})` : ''
+      } — Public Release Synchronized`,
+      category: 'New Releases',
+      publishedAt: product.releaseDate ?? product.updatedAt ?? null,
+      summary:
+        product.releaseNotes ??
+        `${product.name} ${product.version ? `v${product.version}` : ''} is synchronized in the Developer Hub with verified release metadata.`,
+      body: [
+        `${product.name} (${product.packageName ?? product.slug}) is available under ${
+          product.lifecycleStage ?? 'stable'
+        } distribution.`,
+        product.releaseNotes ?? product.tagline,
+        product.sha256Checksum
+          ? `Published APK SHA-256: ${product.sha256Checksum}`
+          : 'Download and checksum verification details are available in the Download Center.',
+      ],
+      relatedProductId: product.id,
+      isBaselineNotice: false,
+    }));
+
+    const nonReleaseBaseline = baselineUpdatePosts.filter((post) => post.category !== 'New Releases');
+    return [...releasePosts, ...nonReleaseBaseline];
+  }, [products]);
+
   const value = useMemo(
     () => ({
       products,
       changelogEntries,
+      updatePosts,
+      catalogGeneratedAt,
       historyByRepo,
       excludedTagsByRepo,
       releaseChanges,
@@ -241,6 +279,7 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
     [
       products,
       changelogEntries,
+      updatePosts,
       historyByRepo,
       excludedTagsByRepo,
       releaseChanges,

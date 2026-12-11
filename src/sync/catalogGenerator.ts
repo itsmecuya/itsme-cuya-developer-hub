@@ -14,7 +14,11 @@ import type {
   ProductSyncRecord,
   RegisteredProductSource,
 } from '../types/manifest';
-import { validateProductCatalog } from '../utils/catalog';
+import {
+  getLatestReleasesProducts,
+  sortCatalogProducts,
+  validateProductCatalog,
+} from '../utils/catalog';
 import { validateManifestCollection, validateRegisteredRepository } from '../utils/manifestValidator';
 import { importProductAssets } from './assetImporter';
 import { importProductChangelogFromRepo, mergeAndDedupeChangelogEntries } from './changelogImporter';
@@ -61,37 +65,15 @@ export interface RunCatalogSyncResult {
   catalogErrors: string[];
 }
 
-export function sortCatalogProducts(catalog: Product[]): Product[] {
-  return [...catalog].sort((a, b) => {
-    const featDiff = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
-    if (featDiff !== 0) return featDiff;
-
-    const orderDiff = (a.sortOrder ?? 100) - (b.sortOrder ?? 100);
-    if (orderDiff !== 0) return orderDiff;
-
-    const statusDiff =
-      (a.status === 'released' ? 0 : 1) - (b.status === 'released' ? 0 : 1);
-    if (statusDiff !== 0) return statusDiff;
-
-    const dateDiff = (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '');
-    if (dateDiff !== 0) return dateDiff;
-
-    return a.name.localeCompare(b.name);
-  });
-}
+export { sortCatalogProducts };
 
 function buildUpdatePostsFromCatalog(
   catalog: Product[],
   baselineUpdates: UpdatePost[]
 ): UpdatePost[] {
-  const releasedSorted = catalog
-    .filter(
-      (p) =>
-        p.status === 'released' &&
-        p.showInLatestUpdates !== false &&
-        Boolean(p.releaseDate)
-    )
-    .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+  const releasedSorted = getLatestReleasesProducts(catalog).filter(
+    (p) => p.showInLatestUpdates !== false && Boolean(p.releasePublishedAt || p.releaseDate)
+  );
 
   const releasePosts: UpdatePost[] = releasedSorted.map((product) => ({
     id: `release-${product.id}-${product.version ?? 'latest'}`,
@@ -310,6 +292,7 @@ function applyManifestToProduct(
       baseline.updatedAt ??
       null,
     releaseDate: isReleased ? manifest.releaseDate ?? baseline.releaseDate : null,
+    releasePublishedAt: isReleased ? baseline.releasePublishedAt ?? null : null,
     releaseNotes: isReleased ? manifest.releaseNotes ?? baseline.releaseNotes : null,
     repositoryUrl: isReleased ? manifest.repositoryUrl ?? baseline.repositoryUrl : null,
     downloadUrl: isReleased ? manifest.downloadUrl ?? baseline.downloadUrl : null,

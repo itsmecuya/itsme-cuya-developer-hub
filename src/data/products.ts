@@ -1,4 +1,4 @@
-import { generatedProducts } from '../generated/productCatalog';
+import { generatedAt, generatedProducts } from '../generated/productCatalog';
 import type { Product } from '../types/hub';
 
 /**
@@ -9,3 +9,4 @@ import type { Product } from '../types/hub';
  * and verified GitHub Releases, with last-known-good baseline preservation.
  */
 export const products: Product[] = generatedProducts;
+export const catalogGeneratedAt: string = generatedAt;

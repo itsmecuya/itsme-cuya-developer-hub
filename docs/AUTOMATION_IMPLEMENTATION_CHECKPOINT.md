@@ -31,15 +31,23 @@
 6. **Tests & Automation Docs**:
    - Added `src/utils/manifestValidator.test.ts` and `src/sync/syncEngine.test.ts`; updated `src/utils/githubReleases.test.ts`.
    - Authored `docs/AUTOMATION_ARCHITECTURE.md`, `docs/AUTOMATION_IMPLEMENTATION_CHECKPOINT.md`, `docs/AUTOMATION_SETUP_GUIDE.md`, `docs/AUTOMATION_TEST_REPORT.md`, and `docs/MANIFEST_AUTHORING_GUIDE.md`.
+7. **Homepage Ordering & Generated Catalog Integration Fix**:
+   - Preserved full ISO-8601 `releasePublishedAt` timestamps on `Product` and `ProductVersionHistoryItem` across `src/sync/{releaseSyncEngine,catalogGenerator}.ts` and `src/utils/githubReleases.ts` (eliminating same-day `YYYY-MM-DD` ties between CUYAX `2026-12-11T09:18:23Z` and CUYARA Lite `2026-12-11T02:57:11Z`).
+   - Separated distinct homepage ordering rules in `src/utils/catalog.ts` and `src/pages/HomePage.tsx`:
+     - **Latest Releases** (and Hero Studio Preview + Download Center + Studio Dispatches): strictly ordered by verified release publication timestamp (`getLatestReleasesProducts`) -> `1. CUYAX (v1.0.0, Build 35, 2026-12-11 · 09:18 UTC)`, `2. CUYARA Lite (v1.1.1, Build 8, 2026-12-11 · 02:57 UTC)`, `3. CUYARA Core (v1.0.0, Build 1, 2026-12-10 · 19:14 UTC)`.
+     - **Featured Products**: explicitly honors `featured` + `sortOrder` (`getFeaturedProducts`) -> `1. CUYARA Core`, `2. CUYARA Lite`, `3. CUYAX`.
+     - **All Products** (Homepage Catalog Index & `/products`): canonical `sortCatalogProducts` default plus 4 interactive user-visible sort options (`featured`, `newest-release`, `latest-updated`, `alphabetical`).
+   - Scoped browser `localStorage` caches (`v3`/`v2`) to `catalogGeneratedAt` so stale client cache cannot mask freshly built generated catalog data, and wired `npm run validate:catalog` before `vite build` in `package.json`.
+   - Switched `HomePage.tsx` and `UpdatesPage.tsx` from static `src/data/updates.ts` imports to live/canonical `useReleases().updatePosts`.
 
 ---
 
 ## 2. Modified & Created Key Files
 
 - **Schemas, Registry & Scripts**: `schemas/product-manifest.schema.json`, `registry/products.json`, `examples/product.manifest.example.json`, `scripts/sync-hub.ts`, `package.json`
-- **Sync Engine & Generated Output**: `src/types/manifest.ts`, `src/types/hub.ts`, `src/utils/manifestValidator.ts`, `src/utils/githubReleases.ts`, `src/sync/*.ts`, `src/generated/productCatalog.ts`, `src/generated/syncStatus.json`, `public/assets/products/**`, `public/sitemap.xml`
-- **Data & UI**: `src/data/{baselineCatalog,products,documentation,changelog,updates}.ts`, `src/lib/router.tsx`, `src/components/DownloadConfirmationModal.tsx`, `src/pages/{HomePage,ProductDetailPage,DocumentationPage,DownloadsPage,CommandCenterPage,SupportPage}.tsx`
-- **Workflows & Tests**: `.github/workflows/release-sync-deploy.yml`, `templates/github-workflows/notify-developer-hub.yml`, `src/utils/{githubReleases.test.ts,manifestValidator.test.ts}`, `src/sync/syncEngine.test.ts`
+- **Sync Engine & Generated Output**: `src/types/manifest.ts`, `src/types/hub.ts`, `src/utils/{catalog,githubReleases,manifestValidator}.ts`, `src/sync/*.ts`, `src/generated/productCatalog.ts`, `src/generated/syncStatus.json`, `public/assets/products/**`, `public/sitemap.xml`
+- **Data & UI**: `src/data/{baselineCatalog,products,documentation,changelog,updates}.ts`, `src/lib/{releases,router}.tsx`, `src/components/{DownloadConfirmationModal,HeroEcosystemStage}.tsx`, `src/pages/{HomePage,ProductsPage,ProductDetailPage,DocumentationPage,DownloadsPage,UpdatesPage,CommandCenterPage,SupportPage}.tsx`
+- **Workflows & Tests**: `.github/workflows/release-sync-deploy.yml`, `templates/github-workflows/notify-developer-hub.yml`, `src/utils/{catalog,githubReleases,manifestValidator}.test.ts`, `src/sync/syncEngine.test.ts`
 
 ---
 

@@ -175,7 +175,9 @@ export async function syncProductReleaseFromGitHubServer(params: {
     }
     const sem = compareSemverStrings(b.version, a.version);
     if (sem !== 0) return sem;
-    return (b.publishedDate ?? '').localeCompare(a.publishedDate ?? '');
+    return (b.publishedAt ?? b.publishedDate ?? '').localeCompare(
+      a.publishedAt ?? a.publishedDate ?? ''
+    );
   });
 
   const latest = { ...sortedStable[0] };
@@ -206,6 +208,9 @@ export async function syncProductReleaseFromGitHubServer(params: {
     }
     if (!latest.sha256Checksum && isValidSha256Hex(latestFeed.sha256)) {
       latest.sha256Checksum = latestFeed.sha256!.toLowerCase();
+    }
+    if (!latest.publishedAt && latestFeed.publishedAt && /^\d{4}-\d{2}-\d{2}T/.test(latestFeed.publishedAt)) {
+      latest.publishedAt = latestFeed.publishedAt;
     }
   }
 

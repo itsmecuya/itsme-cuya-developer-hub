@@ -1,6 +1,6 @@
 {
   "productId": "cuyara-core",
-  "sourceCommitSha": null,
+  "sourceCommitSha": "efe1adad41073c1abb2a84a0956e487175b3429e",
   "files": {
     "logo": {
       "publicUrl": "/assets/products/cuyara-core/logo.svg",

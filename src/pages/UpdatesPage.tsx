@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { updatePosts } from '../data/updates';
+import { useReleases } from '../lib/releases';
 import type { UpdateCategory } from '../types/hub';
 import { filterUpdates } from '../utils/catalog';
 
@@ -13,11 +13,12 @@ const UPDATE_CATEGORIES: ('all' | UpdateCategory)[] = [
 ];
 
 export function UpdatesPage() {
+  const { updatePosts } = useReleases();
   const [selectedCategory, setSelectedCategory] = useState<'all' | UpdateCategory>('all');
 
   const filteredPosts = useMemo(
     () => filterUpdates(updatePosts, selectedCategory),
-    [selectedCategory]
+    [updatePosts, selectedCategory]
   );
 
   return (

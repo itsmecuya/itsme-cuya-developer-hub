@@ -301,6 +301,9 @@ test('runCatalogSync imports manifest, sanitized assets, docs, changelog, releas
     assert.equal(syncedProduct.name, 'Test App Pro Sync');
     assert.equal(syncedProduct.version, '1.1.0');
     assert.equal(syncedProduct.versionCode, 11);
+    assert.equal(syncedProduct.releasePublishedAt, '2026-12-12T08:00:00Z');
+    assert.equal(syncedProduct.releaseDate, '2026-12-12');
+    assert.equal(firstRun.updatePosts[0]?.relatedProductId, 'test-app');
     assert.equal(syncedProduct.logo.assetUrl, '/assets/products/test-app/logo.svg');
     assert.equal(syncedProduct.screenshots[0].src, '/assets/products/test-app/screenshot-1-home.png');
 

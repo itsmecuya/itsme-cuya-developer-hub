@@ -6,7 +6,13 @@ import { StatusLabel } from '../components/StatusLabel';
 import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
 import type { ProductStatus } from '../types/hub';
-import { filterProducts, getProductCategories } from '../utils/catalog';
+import {
+  type CatalogSortMode,
+  filterProducts,
+  formatVerifiedReleaseDateLabel,
+  getProductCategories,
+  sortProductsByMode,
+} from '../utils/catalog';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
 
 type StatusFilter = 'all' | ProductStatus;
@@ -21,19 +27,19 @@ export function ProductsPage() {
   const { products } = useReleases();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<CatalogSortMode>('featured');
   const [query, setQuery] = useState('');
 
   const categories = useMemo(() => getProductCategories(products), [products]);
 
-  const filtered = useMemo(
-    () =>
-      filterProducts(products, {
-        status: statusFilter,
-        category: categoryFilter,
-        query,
-      }),
-    [products, statusFilter, categoryFilter, query]
-  );
+  const filtered = useMemo(() => {
+    const matching = filterProducts(products, {
+      status: statusFilter,
+      category: categoryFilter,
+      query,
+    });
+    return sortProductsByMode(matching, sortBy);
+  }, [products, statusFilter, categoryFilter, query, sortBy]);
 
   const releasedList = useMemo(
     () => filtered.filter((p) => p.status === 'released'),
@@ -68,7 +74,7 @@ export function ProductsPage() {
           </div>
         </div>
 
-        {/* Hairline Filter Tabs + Minimal Search */}
+        {/* Hairline Filter Tabs + Minimal Search & Sort */}
         <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div
             role="group"
@@ -101,8 +107,8 @@ export function ProductsPage() {
             })}
           </div>
 
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <div className="sm:w-48">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="sm:w-44">
               <label htmlFor="catalog-category-filter" className="sr-only">
                 Filter by category
               </label>
@@ -121,7 +127,25 @@ export function ProductsPage() {
               </select>
             </div>
 
-            <div className="relative w-full sm:w-64">
+            <div className="sm:w-48">
+              <label htmlFor="catalog-sort-select" className="sr-only">
+                Sort products
+              </label>
+              <select
+                id="catalog-sort-select"
+                aria-label="Sort product catalog"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as CatalogSortMode)}
+                className="w-full border border-[#1F212D] bg-[#11121A] px-3 py-2 text-xs text-[#F5F5F7] focus:border-[#8B5CF6] focus:outline-none"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="newest-release">Sort: Newest Release</option>
+                <option value="latest-updated">Sort: Latest Updated</option>
+                <option value="alphabetical">Sort: Alphabetical (A–Z)</option>
+              </select>
+            </div>
+
+            <div className="relative w-full sm:w-56">
               <label htmlFor="catalog-search" className="sr-only">
                 Search products
               </label>
@@ -155,6 +179,7 @@ export function ProductsPage() {
             onClick={() => {
               setStatusFilter('all');
               setCategoryFilter('all');
+              setSortBy('featured');
               setQuery('');
             }}
             className="mt-5 border border-[#272937] bg-[#13141C] px-4 py-2 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52]"
@@ -162,9 +187,93 @@ export function ProductsPage() {
             Reset Filters
           </button>
         </div>
+      ) : sortBy !== 'featured' ? (
+        <section aria-labelledby="sorted-catalog-heading" className="mt-14">
+          <div className="flex items-baseline justify-between border-b border-[#1F212D] pb-4">
+            <div>
+              <h2
+                id="sorted-catalog-heading"
+                className="font-display text-2xl font-bold text-[#F5F5F7]"
+              >
+                {sortBy === 'newest-release'
+                  ? 'Sorted by Newest Verified Release'
+                  : sortBy === 'latest-updated'
+                    ? 'Sorted by Latest Updated'
+                    : 'Sorted Alphabetically (A–Z)'}
+              </h2>
+              <p className="mt-1 text-xs text-[#A1A1AA]">
+                Unified catalog view ordered directly by your selected sort preference.
+              </p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-[#71717A]">
+              {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#1F212D] border-b border-[#1F212D]">
+            {filtered.map((product, idx) => (
+              <article
+                key={product.id}
+                data-product-id={product.id}
+                className="grid grid-cols-1 items-center gap-4 py-5 transition-colors hover:bg-[#13141C]/70 md:grid-cols-12 md:px-4"
+              >
+                <div className="flex items-center gap-4 md:col-span-4 min-w-0">
+                  <span className="font-mono text-xs text-[#71717A] tabular-nums w-6 shrink-0">
+                    0{idx + 1}
+                  </span>
+                  <ProductLogoSlot product={product} size="md" />
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-semibold text-[#F5F5F7] truncate">
+                      <Link
+                        to={buildProductPath(product.slug)}
+                        className="hover:text-[#C4B5FD]"
+                      >
+                        {product.name}
+                      </Link>
+                    </h3>
+                    <p className="text-xs text-[#71717A] truncate">
+                      {product.platform} · {product.category}
+                      {product.version ? ` · v${product.version}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="md:col-span-5">
+                  <p className="text-sm leading-relaxed text-[#A1A1AA]">
+                    {product.tagline}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] tabular-nums text-[#71717A]">
+                    {product.status === 'released'
+                      ? `Published ${formatVerifiedReleaseDateLabel(product)}`
+                      : (product.roadmapNote ?? 'Release schedule pending')}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 md:col-span-3 md:justify-end">
+                  <StatusLabel status={product.status} />
+                  <div className="flex items-center gap-3 text-xs">
+                    <Link
+                      to={buildDocsPath(product.id)}
+                      className="text-[#A1A1AA] hover:text-[#F5F5F7]"
+                    >
+                      Docs
+                    </Link>
+                    <Link
+                      to={buildProductPath(product.slug)}
+                      className="inline-flex items-center gap-1 font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
+                    >
+                      <span>Inspect</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
       ) : (
         <div className="mt-14 space-y-20">
-          {/* Released Showcase Section (Distinct Core & Lite Presentations) */}
+          {/* Released Showcase Section */}
           {releasedList.length > 0 && (
             <section aria-labelledby="released-heading">
               <div className="flex items-baseline justify-between border-b border-[#1F212D] pb-4">

@@ -10,7 +10,7 @@ import type {
 } from '../types/hub';
 import type { HubSyncStatusReport } from '../types/manifest';
 
-export const generatedAt: string = "2026-12-11T10:38:00.576Z";
+export const generatedAt: string = "2026-12-11T11:03:07.586Z";
 
 export const generatedProducts: Product[] = [
   {
@@ -159,6 +159,7 @@ export const generatedProducts: Product[] = [
         "tagName": "v1.0.0",
         "versionCode": 1,
         "releaseDate": "2026-12-10",
+        "publishedAt": "2026-12-10T19:14:13Z",
         "summary": "Modern Android interface with real-time Dashboard; WhatsApp automation with QR Code & Pairing Code; Improved runtime stability and background recovery.",
         "architecture": "ARM64 (arm64-v8a)",
         "apkSize": "159.0 MB",
@@ -173,7 +174,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-11T10:38:01.482Z",
+      "syncedAt": "2026-12-11T11:03:11.046Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -183,11 +184,12 @@ export const generatedProducts: Product[] = [
     "license": null,
     "accentColor": null,
     "signingCertificateFingerprint": null,
+    "releasePublishedAt": "2026-12-10T19:14:13Z",
     "syncMetadata": {
       "manifestSource": "repo-derived",
       "manifestPath": null,
       "sourceCommitSha": "efe1adad41073c1abb2a84a0956e487175b3429e",
-      "syncedAt": "2026-12-11T10:38:00.576Z",
+      "syncedAt": "2026-12-11T11:03:07.586Z",
       "migrationStatus": "pending-manifest",
       "importedAssetsCount": 13,
       "importedDocsCount": 2
@@ -304,6 +306,7 @@ export const generatedProducts: Product[] = [
         "tagName": "v1.1.1",
         "versionCode": 8,
         "releaseDate": "2026-12-11",
+        "publishedAt": "2026-12-11T02:57:11Z",
         "summary": "Improved WhatsApp connection stability and automatic recovery; Enhanced handler & dispatcher initialization.",
         "architecture": "ARM64 (arm64-v8a)",
         "apkSize": "159.3 MB",
@@ -320,6 +323,7 @@ export const generatedProducts: Product[] = [
         "tagName": "v1.1.0",
         "versionCode": 7,
         "releaseDate": "2026-12-09",
+        "publishedAt": "2026-12-09T16:14:46Z",
         "summary": "CUYARA Lite v1.1.0 merupakan pembaruan besar yang memperluas kemampuan otomasi WhatsApp langsung dari perangkat Android. Rilis ini membawa peningkatan signifikan pada manajemen grup, moderasi otomatis, multi-account, pemulihan koneksi, serta berbagai fitur produktivitas pribadi. Bukan sekadar pembaruan tampilan. Ini ad",
         "architecture": "ARM64 (arm64-v8a)",
         "apkSize": "159.2 MB",
@@ -334,7 +338,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-11T10:38:02.675Z",
+      "syncedAt": "2026-12-11T11:03:13.713Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -345,11 +349,12 @@ export const generatedProducts: Product[] = [
     "accentColor": null,
     "architectureDiagram": null,
     "signingCertificateFingerprint": null,
+    "releasePublishedAt": "2026-12-11T02:57:11Z",
     "syncMetadata": {
       "manifestSource": "repo-derived",
       "manifestPath": null,
       "sourceCommitSha": "6414ba1b2eeb2cf77888c9a30f02391c5f3b9e72",
-      "syncedAt": "2026-12-11T10:38:00.576Z",
+      "syncedAt": "2026-12-11T11:03:07.586Z",
       "migrationStatus": "pending-manifest",
       "importedAssetsCount": 7,
       "importedDocsCount": 2
@@ -457,6 +462,7 @@ export const generatedProducts: Product[] = [
         "tagName": "v1.0.0",
         "versionCode": 35,
         "releaseDate": "2026-12-11",
+        "publishedAt": "2026-12-11T09:18:23Z",
         "summary": "CUYAX menghadirkan platform downloader Android dengan sistem pengambilan media multi-platform, manajemen unduhan terintegrasi, dan kontrol privasi yang lebih baik. Fitur eksperimental masih dapat mengalami perubahan dan belum dijamin stabil.",
         "architecture": "arm64-v8a, armeabi-v7a, x86_64",
         "apkSize": "3.4 MB",
@@ -471,7 +477,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-11T10:38:04.007Z",
+      "syncedAt": "2026-12-11T11:03:15.078Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -513,11 +519,12 @@ export const generatedProducts: Product[] = [
         "note": "Public track metadata resolves; many tracks stream HLS (.m3u8) without progressive MP3."
       }
     ],
+    "releasePublishedAt": "2026-12-11T09:18:23Z",
     "syncMetadata": {
       "manifestSource": "remote-manifest",
       "manifestPath": "developer-hub/cuyax.product.json",
       "sourceCommitSha": "d4bcc358d602328759e60a752bfeedee56f17940",
-      "syncedAt": "2026-12-11T10:38:00.576Z",
+      "syncedAt": "2026-12-11T11:03:07.586Z",
       "migrationStatus": "synced",
       "importedAssetsCount": 6,
       "importedDocsCount": 8
@@ -949,7 +956,7 @@ export const generatedDocumentationByProduct: ProductDocumentation[] = [
   {
     "productId": "cuyara-lite",
     "productName": "CUYARA Lite",
-    "lastReviewed": "2026-12-11",
+    "lastReviewed": "2026-12-09",
     "sourceCommitSha": "6414ba1b2eeb2cf77888c9a30f02391c5f3b9e72",
     "sections": [
       {
@@ -1196,30 +1203,20 @@ export const generatedDocumentationByProduct: ProductDocumentation[] = [
         "title": "Features",
         "summary": "Verified capabilities and feature modules included in CUYARA Lite.",
         "content": [
-          "Improved WhatsApp connection stability and automatic recovery.",
-          "Enhanced handler & dispatcher initialization.",
-          "Improved Start, Stop, and Reconnect behavior.",
-          "Better network recovery and background runtime handling.",
-          "Refined dashboard, system status, and notifications.",
-          "Redesigned interface for a cleaner, more professional experience.",
-          "More reliable session persistence.",
-          "Improved socket health monitoring.",
-          "Better runtime diagnostics and status reporting.",
-          "Updated Android runtime assets and internal components.",
-          "Existing installation and signing identity preserved."
+          "Standalone embedded runtime directly on Android without VPS, external hosting, or Termux",
+          "34 centralized Group Automation controls with moderation, warning, and protection suites",
+          "Group Intelligence tools for diagnostics, audit, connection recovery, and live status",
+          "Multi-Account session isolation with independent auth directories and bot settings",
+          "Personal productivity tools including Scheduler, Reminder, To-Do, Vault, and Forwarder",
+          "Local static and dynamic QRIS generation utilities"
         ],
         "bullets": [
-          "Improved WhatsApp connection stability and automatic recovery.",
-          "Enhanced handler & dispatcher initialization.",
-          "Improved Start, Stop, and Reconnect behavior.",
-          "Better network recovery and background runtime handling.",
-          "Refined dashboard, system status, and notifications.",
-          "Redesigned interface for a cleaner, more professional experience.",
-          "More reliable session persistence.",
-          "Improved socket health monitoring.",
-          "Better runtime diagnostics and status reporting.",
-          "Updated Android runtime assets and internal components.",
-          "Existing installation and signing identity preserved."
+          "Standalone embedded runtime directly on Android without VPS, external hosting, or Termux",
+          "34 centralized Group Automation controls with moderation, warning, and protection suites",
+          "Group Intelligence tools for diagnostics, audit, connection recovery, and live status",
+          "Multi-Account session isolation with independent auth directories and bot settings",
+          "Personal productivity tools including Scheduler, Reminder, To-Do, Vault, and Forwarder",
+          "Local static and dynamic QRIS generation utilities"
         ],
         "isPendingProductDetails": false
       },
@@ -2265,20 +2262,6 @@ export const generatedChangelogEntries: ChangelogEntry[] = [
 
 export const generatedUpdatePosts: UpdatePost[] = [
   {
-    "id": "release-cuyara-lite-1.1.1",
-    "title": "CUYARA Lite v1.1.1 (Build 8) — Public Release Synchronized",
-    "category": "New Releases",
-    "publishedAt": "2026-12-11",
-    "summary": "Improved WhatsApp connection stability and automatic recovery; Enhanced handler & dispatcher initialization.",
-    "body": [
-      "CUYARA Lite (com.cuyara.lite) is available under stable distribution.",
-      "Improved WhatsApp connection stability and automatic recovery; Enhanced handler & dispatcher initialization.",
-      "Published APK SHA-256: 315fec5a006750a5dc1cd5c9eb288c1d0255d82fbc04bf7a47a5ec7bfe7c6183"
-    ],
-    "relatedProductId": "cuyara-lite",
-    "isBaselineNotice": false
-  },
-  {
     "id": "release-cuyax-1.0.0",
     "title": "CUYAX v1.0.0 (Build 35) — Public Release Synchronized",
     "category": "New Releases",
@@ -2290,6 +2273,20 @@ export const generatedUpdatePosts: UpdatePost[] = [
       "Published APK SHA-256: 853e6b702e72557e73872f29c332bbef14c467cf7f6d8caf46771902b440c087"
     ],
     "relatedProductId": "cuyax",
+    "isBaselineNotice": false
+  },
+  {
+    "id": "release-cuyara-lite-1.1.1",
+    "title": "CUYARA Lite v1.1.1 (Build 8) — Public Release Synchronized",
+    "category": "New Releases",
+    "publishedAt": "2026-12-11",
+    "summary": "Improved WhatsApp connection stability and automatic recovery; Enhanced handler & dispatcher initialization.",
+    "body": [
+      "CUYARA Lite (com.cuyara.lite) is available under stable distribution.",
+      "Improved WhatsApp connection stability and automatic recovery; Enhanced handler & dispatcher initialization.",
+      "Published APK SHA-256: 315fec5a006750a5dc1cd5c9eb288c1d0255d82fbc04bf7a47a5ec7bfe7c6183"
+    ],
+    "relatedProductId": "cuyara-lite",
     "isBaselineNotice": false
   },
   {
@@ -2323,8 +2320,8 @@ export const generatedUpdatePosts: UpdatePost[] = [
 
 export const generatedSyncStatus: HubSyncStatusReport = {
   "schemaVersion": "1.0.0",
-  "lastAttemptedSyncAt": "2026-12-11T10:38:00.576Z",
-  "lastSuccessfulSyncAt": "2026-12-11T10:38:00.576Z",
+  "lastAttemptedSyncAt": "2026-12-11T11:03:07.586Z",
+  "lastSuccessfulSyncAt": "2026-12-11T11:03:07.586Z",
   "eventType": "manual",
   "triggerRepository": null,
   "triggerCommitSha": null,
@@ -2358,7 +2355,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "validationWarnings": [
         "itsmecuya/CUYARA-Core: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
       ],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "cuyara-lite",
@@ -2376,7 +2373,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "validationWarnings": [
         "itsmecuya/CUYARA-Lite: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
       ],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "cuyax",
@@ -2392,7 +2389,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": 35,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "cuyara-pro",
@@ -2408,7 +2405,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "dompet-detective",
@@ -2424,7 +2421,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "ourspace",
@@ -2440,7 +2437,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     },
     {
       "productId": "other-android-projects",
@@ -2456,7 +2453,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-11T10:38:00.576Z"
+      "lastSyncedAt": "2026-12-11T11:03:07.586Z"
     }
   ],
   "errors": []

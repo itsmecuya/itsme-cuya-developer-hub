@@ -17,8 +17,8 @@ import {
 } from './catalog';
 import { logHubEvent } from './logger';
 
-export const GITHUB_RELEASE_CACHE_KEY = 'itsme-cuya-github-releases-v2';
-export const GITHUB_INTELLIGENCE_CACHE_KEY = 'itsme-cuya-github-intelligence-v1';
+export const GITHUB_RELEASE_CACHE_KEY = 'itsme-cuya-github-releases-v3';
+export const GITHUB_INTELLIGENCE_CACHE_KEY = 'itsme-cuya-github-intelligence-v2';
 export const GITHUB_RELEASE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const GITHUB_API_TIMEOUT_MS = 6000;
 export const GITHUB_MAX_TRANSIENT_RETRIES = 2;
@@ -85,6 +85,7 @@ export type ReleaseValidationResult =
 interface CachedRepoRecord {
   snapshot: ParsedReleaseSnapshot;
   cachedAtMs: number;
+  catalogGeneratedAt?: string;
 }
 
 type ReleaseCacheStore = Record<string, CachedRepoRecord>;
@@ -100,6 +101,7 @@ export interface ReleaseIntelligenceSnapshot {
 interface CachedIntelligenceRecord {
   data: ReleaseIntelligenceSnapshot;
   cachedAtMs: number;
+  catalogGeneratedAt?: string;
 }
 
 const ALLOWED_APK_CONTENT_TYPES = new Set([
@@ -540,6 +542,7 @@ export function applyReleaseSnapshotToProduct(
     tagName: snapshot.tagName,
     versionCode: nextVersionCode ?? undefined,
     releaseDate: snapshot.publishedDate ?? product.releaseDate ?? 'Published',
+    publishedAt: snapshot.publishedAt ?? product.releasePublishedAt ?? null,
     summary: snapshot.summary,
     architecture: product.architecture ?? undefined,
     apkSize: snapshot.apkSizeFormatted,
@@ -573,6 +576,7 @@ export function applyReleaseSnapshotToProduct(
     checksumUrl: snapshot.checksumUrl ?? product.checksumUrl ?? null,
     updatedAt: snapshot.publishedDate ?? product.updatedAt,
     releaseDate: snapshot.publishedDate ?? product.releaseDate,
+    releasePublishedAt: snapshot.publishedAt ?? product.releasePublishedAt ?? null,
     releaseNotes: snapshot.summary,
     downloadUrl: snapshot.apkDownloadUrl,
     githubReleaseUrl: snapshot.htmlUrl,
@@ -607,6 +611,7 @@ export function applyReleaseHistoryToProduct(
     tagName: snap.tagName,
     versionCode: snap.versionCode ?? undefined,
     releaseDate: snap.publishedDate ?? 'Published',
+    publishedAt: snap.publishedAt ?? null,
     summary: snap.summary,
     architecture: product.architecture ?? undefined,
     apkSize: snap.apkSizeFormatted,
@@ -623,10 +628,18 @@ export function applyReleaseHistoryToProduct(
   const mergedHistory = [
     ...mapped,
     ...product.versionHistory.filter((item) => !seenVersions.has(item.version)),
-  ].sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+  ].sort((a, b) =>
+    (b.publishedAt || b.releaseDate || '').localeCompare(a.publishedAt || a.releaseDate || '')
+  );
+
+  const matchingLatestHistory = mergedHistory.find(
+    (item) => item.version === product.version && Boolean(item.publishedAt)
+  );
 
   return {
     ...product,
+    releasePublishedAt:
+      product.releasePublishedAt ?? matchingLatestHistory?.publishedAt ?? null,
     versionHistory: mergedHistory,
   };
 }
@@ -766,13 +779,22 @@ export function buildChangelogFromReleases(
   return combined.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 
-export function readReleaseCache(): ReleaseCacheStore {
+export function readReleaseCache(expectedCatalogGeneratedAt?: string): ReleaseCacheStore {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return {};
     const raw = window.localStorage.getItem(GITHUB_RELEASE_CACHE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as ReleaseCacheStore;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    if (!expectedCatalogGeneratedAt) return parsed;
+
+    const filtered: ReleaseCacheStore = {};
+    for (const [repo, rec] of Object.entries(parsed)) {
+      if (rec && rec.catalogGeneratedAt === expectedCatalogGeneratedAt) {
+        filtered[repo] = rec;
+      }
+    }
+    return filtered;
   } catch {
     return {};
   }
@@ -980,6 +1002,7 @@ export async function syncProductReleases(
     nowMs?: number;
     ttlMs?: number;
     fetchFn?: typeof fetch;
+    catalogGeneratedAt?: string;
   }
 ): Promise<SyncReleasesResult> {
   const force = options?.force ?? false;
@@ -991,8 +1014,9 @@ export async function syncProductReleases(
     const nowMs = options?.nowMs ?? Date.now();
     const ttlMs = options?.ttlMs ?? GITHUB_RELEASE_CACHE_TTL_MS;
     const fetchFn = options?.fetchFn ?? fetch;
+    const catalogGeneratedAt = options?.catalogGeneratedAt;
 
-    const cache = readReleaseCache();
+    const cache = readReleaseCache(catalogGeneratedAt);
     const nextCache: ReleaseCacheStore = { ...cache };
     const snapshots: Record<string, ParsedReleaseSnapshot> = {};
     const sourceByRepo: Record<string, 'github-live' | 'github-cache'> = {};
@@ -1032,6 +1056,7 @@ export async function syncProductReleases(
           nextCache[repo] = {
             snapshot: result.snapshot,
             cachedAtMs: nowMs,
+            catalogGeneratedAt,
           };
           logHubEvent(
             'info',
@@ -1125,13 +1150,22 @@ export async function syncProductReleases(
   return inFlightSyncPromise;
 }
 
-export function readIntelligenceCache(): CachedIntelligenceRecord | null {
+export function readIntelligenceCache(
+  expectedCatalogGeneratedAt?: string
+): CachedIntelligenceRecord | null {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw = window.localStorage.getItem(GITHUB_INTELLIGENCE_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedIntelligenceRecord;
-    return parsed && typeof parsed === 'object' && parsed.data ? parsed : null;
+    if (!parsed || typeof parsed !== 'object' || !parsed.data) return null;
+    if (
+      expectedCatalogGeneratedAt &&
+      parsed.catalogGeneratedAt !== expectedCatalogGeneratedAt
+    ) {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -1242,14 +1276,16 @@ export async function syncReleaseIntelligence(
     nowMs?: number;
     ttlMs?: number;
     fetchFn?: typeof fetch;
+    catalogGeneratedAt?: string;
   }
 ): Promise<ReleaseIntelligenceSnapshot> {
   const nowMs = options?.nowMs ?? Date.now();
   const ttlMs = options?.ttlMs ?? GITHUB_RELEASE_CACHE_TTL_MS;
   const force = options?.force ?? false;
   const fetchFn = options?.fetchFn ?? fetch;
+  const catalogGeneratedAt = options?.catalogGeneratedAt;
 
-  const cached = readIntelligenceCache();
+  const cached = readIntelligenceCache(catalogGeneratedAt);
   if (cached && !force && nowMs - cached.cachedAtMs < ttlMs) {
     return cached.data;
   }
@@ -1311,7 +1347,7 @@ export async function syncReleaseIntelligence(
     fetchedAt: new Date(nowMs).toISOString(),
   };
 
-  writeIntelligenceCache({ data: snapshot, cachedAtMs: nowMs });
+  writeIntelligenceCache({ data: snapshot, cachedAtMs: nowMs, catalogGeneratedAt });
   return snapshot;
 }
 
