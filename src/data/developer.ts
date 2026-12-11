@@ -66,10 +66,10 @@ export const developerProfile: DeveloperProfile = {
       url: 'https://instagram.com/itsme.cuya',
     },
     {
-      id: 'x',
-      label: 'X / Twitter',
-      handleOrDisplay: '@itsme.cuya',
-      url: null,
+      id: 'Whatsapp',
+      label: 'Whatsapp',
+      handleOrDisplay: '628172300004',
+      url: 'https://api.whatsapp.com/send/?phone=628172300004&text&type=phone_number&app_absent=0',
     },
   ],
 };
