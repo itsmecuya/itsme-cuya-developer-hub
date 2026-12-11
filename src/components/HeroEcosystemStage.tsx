@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { products } from '../data/products';
 import { Link } from '../lib/router';
+import { useReleases } from '../lib/releases';
 import { getInDevelopmentProducts, getReleasedProducts } from '../utils/catalog';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
 import { AndroidDeviceFrame } from './AndroidDeviceFrame';
@@ -14,6 +14,7 @@ import { StatusLabel } from './StatusLabel';
  * using layered depth and crisp hairlines rather than closed boxes.
  */
 export function HeroEcosystemStage() {
+  const { products } = useReleases();
   const released = getReleasedProducts(products);
   const inDev = getInDevelopmentProducts(products);
   const [selectedId, setSelectedId] = useState<string>(released[0]?.id ?? products[0].id);

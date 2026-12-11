@@ -1,9 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { developerProfile } from '../data/developer';
-import { products } from '../data/products';
 import type { Product } from '../types/hub';
 import { findProductBySlugOrId } from '../utils/catalog';
 import { type AppRoute, getRouteMeta, normalizePathname, parseRoute } from '../utils/routes';
+import { useReleases } from './releases';
 
 interface RouterContextValue {
   pathname: string;
@@ -87,6 +87,7 @@ function buildStructuredData(route: AppRoute, canonicalUrl: string, product?: Pr
 }
 
 export function RouterProvider({ children }: { children: React.ReactNode }) {
+  const { products } = useReleases();
   const [locationState, setLocationState] = useState<{ pathname: string; search: string }>(() => ({
     pathname: typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/',
     search: typeof window !== 'undefined' ? window.location.search : '',
@@ -157,7 +158,7 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(ldScript);
     }
     ldScript.textContent = JSON.stringify(buildStructuredData(route, canonicalUrl, matchedProduct));
-  }, [route, locationState.pathname]);
+  }, [route, locationState.pathname, products]);
 
   const value = useMemo(
     () => ({

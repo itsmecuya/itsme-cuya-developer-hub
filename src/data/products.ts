@@ -1,85 +1,271 @@
 import type { Product } from '../types/hub';
 
+const CORE_RAW_BASE = 'https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main';
+const LITE_RAW_BASE = 'https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main';
+
 /**
- * SINGLE SOURCE OF TRUTH — PRODUCT CATALOG
+ * SINGLE SOURCE OF TRUTH — PRODUCT CATALOG & VERIFIED BASELINE SNAPSHOTS
  * ------------------------------------------------------------
- * Adding a new product:
- *   1. Append a new Product object to the `products` array below.
- *   2. Set `status` to 'released' or 'in_development'.
- *   3. Keep `downloadUrl` and `githubReleaseUrl` as `null` while `status === 'in_development'`.
- *   4. Only provide real HTTPS release URLs when an official build is published.
- *   5. No extra page files are required — routes `/products/:slug` and `/docs/:slug` resolve automatically.
+ * - Released products (`CUYARA Core`, `CUYARA Lite`) bind directly to their public
+ *   GitHub repositories (`githubRepo`) for live GitHub Release API synchronization
+ *   with cached snapshot fallback (`src/utils/githubReleases.ts`).
+ * - In-Development products MUST keep `status: 'in_development'`, `downloadUrl: null`,
+ *   `githubReleaseUrl: null`, and `githubRepo: null`.
  */
 export const products: Product[] = [
   {
     id: 'cuyara-core',
     name: 'CUYARA Core',
     slug: 'cuyara-core',
-    tagline: 'Primary released edition in the CUYARA Android application line.',
+    tagline:
+      'Flagship Android automation host, WhatsApp Multi-Device runtime, and Business Center suite.',
     description:
-      'CUYARA Core is the flagship released Android application in the CUYARA suite. Built by Surya Alfarizky under ITSME CUYA, it serves as the primary edition with dedicated release verification and technical documentation.',
+      'CUYARA Core is the primary released Android application in the CUYARA suite by Surya Alfarizky (@itsme.cuya). Designed around an integrated Node.js runtime on Android, it combines multi-account WhatsApp automation, visual rule workflows, plugin registry management, POS, inventory, and thermal printing in a single APK.',
     status: 'released',
     platform: 'Android',
     category: 'Core Application',
     featured: true,
     recentlyUpdated: true,
+    githubRepo: 'itsmecuya/CUYARA-Core',
     logo: {
-      assetUrl: null,
+      assetUrl: `${CORE_RAW_BASE}/assets/brand/cuyara-core-logo.svg`,
       monogram: 'CC',
       recommendedPath: 'public/assets/logos/cuyara-core.png',
+      variant: 'wide',
     },
-    features: [],
-    screenshots: [],
-    version: null,
-    versionCode: null,
-    apkSize: null,
-    architecture: null,
-    minAndroidVersion: null,
-    packageName: null,
-    sha256Checksum: null,
-    updatedAt: null,
-    releaseDate: null,
-    releaseNotes: null,
-    repositoryUrl: null,
-    downloadUrl: null,
-    githubReleaseUrl: null,
+    banner: {
+      src: `${CORE_RAW_BASE}/assets/banners/cuyara-core-hero.svg`,
+      alt: 'CUYARA Core official hero banner',
+      aspectRatio: '1200 / 380',
+    },
+    architectureDiagram: {
+      src: `${CORE_RAW_BASE}/assets/banners/cuyara-core-architecture.svg`,
+      alt: 'CUYARA Core runtime and system architecture diagram',
+      caption: 'CUYARA Core system architecture diagram showing Android host, integrated runtime, automation studio, and business modules.',
+    },
+    features: [
+      'Real-time Android Dashboard with embedded Node.js runtime health and connection monitoring',
+      'WhatsApp Multi-Device automation supporting QR Code and Pairing Code session linking',
+      'Multi-account isolated session architecture with automatic reconnection and runtime recovery',
+      'Visual Automation Studio with conditional workflows and anti-loop safeguards',
+      'Plugin Registry and API integration controls with improved pairing timeout handling',
+      'All-in-One Business Center covering catalog inventory, POS checkout, and thermal printer output',
+    ],
+    screenshots: [
+      {
+        id: 'core-mobile-dashboard',
+        src: `${CORE_RAW_BASE}/assets/screenshots/mobile-dashboard.png`,
+        alt: 'CUYARA Core mobile dashboard interface on Android viewport',
+        caption: 'Mobile Dashboard — Live runtime status and quick control overview on Android.',
+        aspectRatio: '9:16',
+      },
+      {
+        id: 'core-dashboard-overview',
+        src: `${CORE_RAW_BASE}/assets/screenshots/dashboard-overview.png`,
+        alt: 'CUYARA Core primary dashboard overview',
+        caption: 'Dashboard Overview — Runtime controls, session telemetry, and feature summary.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-automation-studio',
+        src: `${CORE_RAW_BASE}/assets/screenshots/automation-studio.png`,
+        alt: 'CUYARA Core Automation Studio workflow builder',
+        caption: 'Automation Studio — Conditional workflow rules and anti-loop automation workspace.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-pairing-session',
+        src: `${CORE_RAW_BASE}/assets/screenshots/pairing-session.png`,
+        alt: 'CUYARA Core WhatsApp pairing and session management',
+        caption: 'Pairing & Session — QR Code and Pairing Code linking for isolated multi-account sessions.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-business-center',
+        src: `${CORE_RAW_BASE}/assets/screenshots/business-center.png`,
+        alt: 'CUYARA Core Business Center workspace',
+        caption: 'Business Center — Integrated WhatsApp commerce and store management hub.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-business-inventory',
+        src: `${CORE_RAW_BASE}/assets/screenshots/business-inventory.png`,
+        alt: 'CUYARA Core Business Inventory module',
+        caption: 'Business Inventory — Product catalog, stock tracking, and pricing controls.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-business-pos',
+        src: `${CORE_RAW_BASE}/assets/screenshots/business-pos.png`,
+        alt: 'CUYARA Core Point of Sale interface',
+        caption: 'Business POS — Direct transaction and order processing interface.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-business-printer',
+        src: `${CORE_RAW_BASE}/assets/screenshots/business-printer.png`,
+        alt: 'CUYARA Core thermal printer and A4 invoice setup',
+        caption: 'Thermal Printer & Invoice — Receipt formatting and Bluetooth/ESC-POS output setup.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-bot-features',
+        src: `${CORE_RAW_BASE}/assets/screenshots/bot-features.png`,
+        alt: 'CUYARA Core bot features and command toggles',
+        caption: 'Bot Features — Modular feature toggles for group tools, media, and smart responses.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'core-system-settings',
+        src: `${CORE_RAW_BASE}/assets/screenshots/system-settings.png`,
+        alt: 'CUYARA Core system settings and runtime recovery options',
+        caption: 'System Settings — Runtime diagnostics, battery/service persistence, and security preferences.',
+        aspectRatio: '16:10',
+      },
+    ],
+    version: '1.0.0',
+    versionCode: 1,
+    apkSize: '159.0 MB',
+    architecture: 'ARM64 (arm64-v8a)',
+    minAndroidVersion: 'Android 8.0+ (API 26)',
+    packageName: 'com.cuyara.core',
+    sha256Checksum: '1ff0ab35c0bab62f3dee8804571e98d551ddbad6804bb6184f3f7c2baa002104',
+    checksumUrl:
+      'https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/CUYARA.Core.v1.0.0.1.apk.sha256',
+    updatedAt: '2026-12-10',
+    releaseDate: '2026-12-10',
+    releaseNotes:
+      'First public release of CUYARA Core featuring real-time Dashboard, QR/Pairing WhatsApp automation, multi-account sessions, integrated Node.js runtime, Plugin Registry, and Business Center foundation.',
+    repositoryUrl: 'https://github.com/itsmecuya/CUYARA-Core',
+    downloadUrl:
+      'https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/CUYARA.Core.v1.0.0.1.apk',
+    githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Core/releases/tag/v1.0.0',
     documentationSlug: 'cuyara-core',
-    versionHistory: [],
+    versionHistory: [
+      {
+        version: '1.0.0',
+        versionCode: 1,
+        releaseDate: '2026-12-10',
+        summary:
+          'First public Android release: integrated Node.js runtime, multi-account WhatsApp automation, Plugin Registry, and Business Center.',
+        architecture: 'ARM64 (arm64-v8a)',
+        apkSize: '159.0 MB',
+        downloadUrl:
+          'https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/CUYARA.Core.v1.0.0.1.apk',
+        githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Core/releases/tag/v1.0.0',
+      },
+    ],
+    releaseSync: {
+      source: 'baseline',
+      syncedAt: null,
+    },
   },
   {
     id: 'cuyara-lite',
     name: 'CUYARA Lite',
     slug: 'cuyara-lite',
-    tagline: 'Streamlined released edition built for minimal footprint on Android.',
+    tagline:
+      'Standalone on-device WhatsApp bot host built for streamlined Android control without VPS or Termux.',
     description:
-      'CUYARA Lite is the lightweight released edition of the CUYARA Android family, engineered for focused performance and minimal overhead on everyday Android devices.',
+      'CUYARA Lite is the streamlined released edition of the CUYARA Android family. It bundles an embedded runtime directly inside one Android APK to run Multi-Device automation, 34 group moderation and protection controls, multi-account isolation, and local personal productivity utilities without external servers.',
     status: 'released',
     platform: 'Android',
     category: 'Lightweight Edition',
     featured: true,
     recentlyUpdated: true,
+    githubRepo: 'itsmecuya/CUYARA-Lite',
     logo: {
-      assetUrl: null,
+      assetUrl: `${LITE_RAW_BASE}/assets/icons/cuyara-lite-logo.jpg`,
       monogram: 'CL',
       recommendedPath: 'public/assets/logos/cuyara-lite.png',
+      variant: 'square',
     },
-    features: [],
-    screenshots: [],
-    version: null,
-    versionCode: null,
-    apkSize: null,
-    architecture: null,
-    minAndroidVersion: null,
-    packageName: null,
-    sha256Checksum: null,
-    updatedAt: null,
-    releaseDate: null,
-    releaseNotes: null,
-    repositoryUrl: null,
-    downloadUrl: null,
-    githubReleaseUrl: null,
+    banner: {
+      src: `${LITE_RAW_BASE}/assets/banner/cuyara-lite-banner.jpg`,
+      alt: 'CUYARA Lite official product banner',
+      aspectRatio: '1376 / 768',
+    },
+    features: [
+      'Standalone embedded runtime directly on Android without VPS, external hosting, or Termux',
+      '34 centralized Group Automation controls with moderation, warning, and protection suites',
+      'Group Intelligence tools for diagnostics, audit, connection recovery, and live status',
+      'Multi-Account session isolation with independent auth directories and bot settings',
+      'Personal productivity tools including Scheduler, Reminder, To-Do, Vault, and Forwarder',
+      'Local static and dynamic QRIS generation utilities',
+    ],
+    screenshots: [
+      {
+        id: 'lite-dashboard',
+        src: `${LITE_RAW_BASE}/assets/screenshots/dashboard.png`,
+        alt: 'CUYARA Lite main dashboard interface',
+        caption: 'Dashboard — Standalone host status, uptime overview, and bot runtime switches.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'lite-connection',
+        src: `${LITE_RAW_BASE}/assets/screenshots/connection.png`,
+        alt: 'CUYARA Lite pairing and WhatsApp connection view',
+        caption: 'Connection & Pairing — Device linking and session reconnection controls.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'lite-features',
+        src: `${LITE_RAW_BASE}/assets/screenshots/features.png`,
+        alt: 'CUYARA Lite bot features and group automation toggles',
+        caption: 'Features & Commands — Group protection, smart replies, and media automation switches.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'lite-multibot',
+        src: `${LITE_RAW_BASE}/assets/screenshots/multibot.png`,
+        alt: 'CUYARA Lite multi-bot profile isolation screen',
+        caption: 'Multi-Bot Isolation — Separate authentication directories and independent bot configs.',
+        aspectRatio: '16:10',
+      },
+      {
+        id: 'lite-tools',
+        src: `${LITE_RAW_BASE}/assets/screenshots/tools.png`,
+        alt: 'CUYARA Lite personal tools including scheduler and QRIS utilities',
+        caption: 'Personal & QRIS Tools — Scheduler, Vault, To-Do, Forwarder, and local QRIS tools.',
+        aspectRatio: '3:2',
+      },
+    ],
+    version: '1.1.0',
+    versionCode: 7,
+    apkSize: '159.2 MB',
+    architecture: 'ARM64 (arm64-v8a)',
+    minAndroidVersion: 'Android 8.0+ (minSdk 26, targetSdk 36)',
+    packageName: 'com.cuyara.lite',
+    sha256Checksum: 'd269f8380201a6e6e4583741744e700676f8e37cd346fb1d102e000b5a2f36fa',
+    checksumUrl:
+      'https://github.com/itsmecuya/CUYARA-Lite/releases/download/v1.1.0/CUYARA.Lite.v1.1.0.7.apk.sha256',
+    updatedAt: '2026-12-09',
+    releaseDate: '2026-12-09',
+    releaseNotes:
+      'CUYARA Lite v1.1.0 (Build 7) stable release expanding WhatsApp group protection, 34 automation features, Group Intelligence diagnostics, runtime recovery, multi-account isolation, personal tools, and QRIS utilities.',
+    repositoryUrl: 'https://github.com/itsmecuya/CUYARA-Lite',
+    downloadUrl:
+      'https://github.com/itsmecuya/CUYARA-Lite/releases/download/v1.1.0/CUYARA.Lite.v1.1.0.7.apk',
+    githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Lite/releases/tag/v1.1.0',
     documentationSlug: 'cuyara-lite',
-    versionHistory: [],
+    versionHistory: [
+      {
+        version: '1.1.0',
+        versionCode: 7,
+        releaseDate: '2026-12-09',
+        summary:
+          'Stable release adding expanded group protection, 34 automation controls, Group Intelligence diagnostics, multi-account isolation, and personal/QRIS tools.',
+        architecture: 'ARM64 (arm64-v8a)',
+        apkSize: '159.2 MB',
+        downloadUrl:
+          'https://github.com/itsmecuya/CUYARA-Lite/releases/download/v1.1.0/CUYARA.Lite.v1.1.0.7.apk',
+        githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Lite/releases/tag/v1.1.0',
+      },
+    ],
+    releaseSync: {
+      source: 'baseline',
+      syncedAt: null,
+    },
   },
   {
     id: 'cuyax',
@@ -93,6 +279,7 @@ export const products: Product[] = [
     category: 'In Development',
     featured: false,
     recentlyUpdated: false,
+    githubRepo: null,
     logo: {
       assetUrl: null,
       monogram: 'CX',
@@ -128,6 +315,7 @@ export const products: Product[] = [
     category: 'Extended Edition',
     featured: false,
     recentlyUpdated: false,
+    githubRepo: null,
     logo: {
       assetUrl: null,
       monogram: 'CP',
@@ -163,6 +351,7 @@ export const products: Product[] = [
     category: 'Finance & Utility',
     featured: false,
     recentlyUpdated: false,
+    githubRepo: null,
     logo: {
       assetUrl: null,
       monogram: 'DD',
@@ -198,6 +387,7 @@ export const products: Product[] = [
     category: 'Digital Space',
     featured: false,
     recentlyUpdated: false,
+    githubRepo: null,
     logo: {
       assetUrl: null,
       monogram: 'OS',
@@ -233,6 +423,7 @@ export const products: Product[] = [
     category: 'Experimental & Utilities',
     featured: false,
     recentlyUpdated: false,
+    githubRepo: null,
     logo: {
       assetUrl: null,
       monogram: 'OA',

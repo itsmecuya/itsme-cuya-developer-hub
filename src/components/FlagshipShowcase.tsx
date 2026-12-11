@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Download } from 'lucide-react';
 import { Link } from '../lib/router';
 import type { Product } from '../types/hub';
@@ -24,6 +25,16 @@ export function FlagshipShowcase({
 }: FlagshipShowcaseProps) {
   const detailPath = buildProductPath(product.slug);
   const firstShot = product.screenshots[0] ?? null;
+  const editionVisual = product.banner?.src
+    ? { src: product.banner.src, alt: product.banner.alt }
+    : firstShot
+      ? { src: firstShot.src, alt: firstShot.alt }
+      : null;
+  const [visualFailed, setVisualFailed] = useState(false);
+
+  useEffect(() => {
+    setVisualFailed(false);
+  }, [editionVisual?.src]);
 
   if (variant === 'compact-edition') {
     return (
@@ -43,16 +54,21 @@ export function FlagshipShowcase({
               </div>
 
               <div className="mt-5">
-                {firstShot?.src ? (
-                  <div className="overflow-hidden border border-[#1F212D] bg-[#09090D]">
+                {editionVisual && !visualFailed ? (
+                  <Link
+                    to={detailPath}
+                    aria-label={`View ${product.name} details`}
+                    className="block overflow-hidden border border-[#1F212D] bg-[#09090D]"
+                  >
                     <img
-                      src={firstShot.src}
-                      alt={firstShot.alt}
+                      src={editionVisual.src}
+                      alt={editionVisual.alt}
                       referrerPolicy="no-referrer"
                       loading="lazy"
-                      className="aspect-[16/10] w-full object-cover"
+                      onError={() => setVisualFailed(true)}
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
                     />
-                  </div>
+                  </Link>
                 ) : (
                   <div className="studio-grid-bg flex aspect-[16/10] flex-col justify-between border border-[#1F212D] bg-[#0B0B10] p-5">
                     <div className="flex items-center justify-between text-[11px] font-mono text-[#71717A]">

@@ -98,6 +98,17 @@ export function DownloadConfirmationModal({
               <dd className="mt-0.5 font-mono text-[11px] text-[#A1A1AA] break-all">
                 {product.sha256Checksum}
               </dd>
+              {product.checksumUrl && (
+                <a
+                  href={product.checksumUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#C4B5FD] hover:underline"
+                >
+                  <span>Official .sha256 checksum file</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
             </div>
           )}
         </dl>

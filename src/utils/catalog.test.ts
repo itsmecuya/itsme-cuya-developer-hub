@@ -85,7 +85,12 @@ test('resolveDownloadRequest blocks in_development projects regardless of slug/q
   const proAttempt = resolveDownloadRequest(products, 'CUYARA-PRO');
   assert.equal(proAttempt.status, 'blocked_in_development');
 
-  const corePendingAttempt = resolveDownloadRequest(products, 'cuyara-core');
+  const coreAllowedAttempt = resolveDownloadRequest(products, 'cuyara-core');
+  assert.equal(coreAllowedAttempt.status, 'allowed');
+  assert.equal(coreAllowedAttempt.product?.name, 'CUYARA Core');
+
+  const coreMissingCatalog: Product[] = [{ ...products[0], downloadUrl: null }];
+  const corePendingAttempt = resolveDownloadRequest(coreMissingCatalog, 'cuyara-core');
   assert.equal(corePendingAttempt.status, 'missing_release_url');
 
   const unknownAttempt = resolveDownloadRequest(products, 'nonexistent-app');

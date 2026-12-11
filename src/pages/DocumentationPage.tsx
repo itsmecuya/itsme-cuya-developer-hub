@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { StatusLabel } from '../components/StatusLabel';
 import { DOC_SECTION_ORDER, documentationByProduct } from '../data/documentation';
-import { products } from '../data/products';
+import { useReleases } from '../lib/releases';
 import { Link, useRouter } from '../lib/router';
 import type { DocSectionKey } from '../types/hub';
 import { findProductBySlugOrId, searchDocumentation } from '../utils/catalog';
@@ -13,6 +13,7 @@ interface DocumentationPageProps {
 }
 
 export function DocumentationPage({ initialProductId }: DocumentationPageProps) {
+  const { products } = useReleases();
   const { navigate } = useRouter();
   const resolvedProduct =
     (initialProductId && findProductBySlugOrId(products, initialProductId)) || products[0];

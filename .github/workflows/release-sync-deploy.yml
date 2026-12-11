@@ -1,0 +1,77 @@
+name: Release Sync & Vercel Deploy
+
+on:
+  repository_dispatch:
+    types: [product-release-published]
+  workflow_dispatch:
+    inputs:
+      product_repo:
+        description: 'Source repository that published a release (optional)'
+        required: false
+        default: 'manual'
+  schedule:
+    # Daily verification & deploy check (02:00 UTC)
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-deploy:
+    name: Verify Hub Build & Trigger Vercel Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out Developer Hub repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify latest public product releases are reachable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for repo in itsmecuya/CUYARA-Core itsmecuya/CUYARA-Lite; do
+            echo "Checking latest release for ${repo}..."
+            curl -fsSL \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${repo}/releases/latest" \
+              | node -e "
+                const fs = require('fs');
+                const data = JSON.parse(fs.readFileSync(0, 'utf8'));
+                if (data.draft || data.prerelease) {
+                  console.log('Skipping draft/prerelease tag:', data.tag_name);
+                  process.exit(0);
+                }
+                const apk = (data.assets || []).find((a) => a.name.toLowerCase().endsWith('.apk'));
+                console.log('Latest stable release:', data.tag_name, '| APK:', apk ? apk.name : 'none');
+              "
+          done
+
+      - name: Trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "${VERCEL_DEPLOY_HOOK_URL}" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL secret is not configured. Skipping Vercel deploy hook trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "${VERCEL_DEPLOY_HOOK_URL}" > /dev/null
+          echo "Triggered Vercel production redeploy via Deploy Hook."

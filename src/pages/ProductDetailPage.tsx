@@ -13,10 +13,9 @@ import { AndroidDeviceFrame } from '../components/AndroidDeviceFrame';
 import { DownloadConfirmationModal } from '../components/DownloadConfirmationModal';
 import { ProductLogoSlot, ScreenshotGallery } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
-import { changelogEntries } from '../data/changelog';
-import { products } from '../data/products';
+import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
-import type { ProductScreenshot } from '../types/hub';
+import type { ChangelogCategory, ProductScreenshot } from '../types/hub';
 import {
   canDownloadProduct,
   findProductBySlugOrId,
@@ -29,10 +28,26 @@ interface ProductDetailPageProps {
   slug: string;
 }
 
+const ORDERED_CHANGE_CATEGORIES: ChangelogCategory[] = [
+  'Added',
+  'Changed',
+  'Fixed',
+  'Removed',
+  'Security',
+];
+
 export function ProductDetailPage({ slug }: ProductDetailPageProps) {
+  const { products, changelogEntries } = useReleases();
   const product = findProductBySlugOrId(products, slug);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [activeScreenshot, setActiveScreenshot] = useState<ProductScreenshot | null>(null);
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const [archDiagramFailed, setArchDiagramFailed] = useState(false);
+
+  useEffect(() => {
+    setBannerFailed(false);
+    setArchDiagramFailed(false);
+  }, [product?.id]);
 
   useEffect(() => {
     if (!activeScreenshot) return;
@@ -76,7 +91,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   const hasValidRepo = isValidHttpsUrl(product.repositoryUrl);
   const isReleased = product.status === 'released';
 
-  const specRows: { label: string; value: string; mono?: boolean }[] = [
+  const specRows: { label: string; value: string; mono?: boolean; href?: string | null }[] = [
     { label: 'Platform', value: product.platform },
     { label: 'Category', value: product.category },
     {
@@ -106,6 +121,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
       label: 'SHA-256 Checksum',
       value: product.sha256Checksum ?? 'Pending release signature',
       mono: true,
+      href: product.checksumUrl,
     },
   ];
 
@@ -171,7 +187,7 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                       </p>
                       <p className="mt-1 text-xs text-[#A1A1AA]">
                         {product.version
-                          ? `Latest build v${product.version}`
+                          ? `Latest build v${product.version}${product.versionCode ? ` (Build ${product.versionCode})` : ''}${product.apkSize ? ` · ${product.apkSize}` : ''}`
                           : 'Release package pending publication'}
                       </p>
                     </div>
@@ -252,6 +268,21 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
               </div>
             </div>
           </div>
+
+          {/* Official Product Banner (when published in repo) */}
+          {product.banner?.src && !bannerFailed && (
+            <div className="mt-14 overflow-hidden border border-[#1F212D] bg-[#090A0F]">
+              <img
+                src={product.banner.src}
+                alt={product.banner.alt}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
+                onError={() => setBannerFailed(true)}
+                className="w-full h-auto object-cover"
+              />
+            </div>
+          )}
         </div>
       </section>
 
@@ -296,6 +327,30 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 </p>
               )}
             </div>
+
+            {product.architectureDiagram?.src && !archDiagramFailed && (
+              <figure className="border-t border-[#1F212D] pt-6">
+                <h3 className="mb-4 text-sm font-semibold text-[#F5F5F7]">
+                  Runtime Architecture Diagram
+                </h3>
+                <div className="overflow-hidden border border-[#1F212D] bg-[#090A0F]">
+                  <img
+                    src={product.architectureDiagram.src}
+                    alt={product.architectureDiagram.alt}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => setArchDiagramFailed(true)}
+                    className="w-full h-auto object-contain"
+                  />
+                </div>
+                {product.architectureDiagram.caption && (
+                  <figcaption className="mt-2.5 text-xs leading-relaxed text-[#A1A1AA]">
+                    {product.architectureDiagram.caption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
           </div>
         </div>
       </section>
@@ -354,7 +409,18 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                       row.mono ? 'font-mono text-xs tabular-nums' : ''
                     }`}
                   >
-                    {row.value}
+                    <span>{row.value}</span>
+                    {row.href && isValidHttpsUrl(row.href) && (
+                      <a
+                        href={row.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] text-[#C4B5FD] hover:underline sm:ml-3 sm:mt-0"
+                      >
+                        <span>Official .sha256</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
                   </dd>
                 </div>
               ))}
@@ -398,22 +464,14 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
               </div>
             ) : (
               <div className="divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
-                {product.versionHistory.map((item) => (
-                  <div key={item.version} className="py-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold text-[#F5F5F7] tabular-nums">
-                        v{item.version}
-                      </span>
-                      <span className="font-mono text-xs text-[#71717A] tabular-nums">
-                        {item.releaseDate}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-sm text-[#A1A1AA]">{item.summary}</p>
-                  </div>
-                ))}
-                {product.versionHistory.length === 0 &&
-                  productChangelog.map((entry) => (
-                    <div key={entry.id} className="py-5">
+                {(productChangelog.length > 0 ? productChangelog : []).map((entry) => {
+                  const visibleCategories = ORDERED_CHANGE_CATEGORIES.filter((cat) => {
+                    const list = entry.changes[cat];
+                    return Array.isArray(list) && list.length > 0;
+                  });
+
+                  return (
+                    <div key={entry.id} className="py-6">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-sm font-semibold text-[#F5F5F7] tabular-nums">
                           v{entry.version}
@@ -423,8 +481,42 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                         </span>
                       </div>
                       {entry.summary && (
-                        <p className="mt-2 text-sm text-[#A1A1AA]">{entry.summary}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-[#D4D4D8]">
+                          {entry.summary}
+                        </p>
                       )}
+                      {visibleCategories.length > 0 && (
+                        <div className="mt-4 space-y-3">
+                          {visibleCategories.map((cat) => (
+                            <div key={cat}>
+                              <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#8B5CF6]">
+                                {cat}
+                              </p>
+                              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-[#A1A1AA]">
+                                {entry.changes[cat]?.map((line, idx) => (
+                                  <li key={idx}>{line}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {productChangelog.length === 0 &&
+                  product.versionHistory.map((item) => (
+                    <div key={item.version} className="py-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-sm font-semibold text-[#F5F5F7] tabular-nums">
+                          v{item.version}
+                        </span>
+                        <span className="font-mono text-xs text-[#71717A] tabular-nums">
+                          {item.releaseDate}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-[#A1A1AA]">{item.summary}</p>
                     </div>
                   ))}
               </div>

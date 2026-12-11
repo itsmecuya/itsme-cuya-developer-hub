@@ -3,11 +3,12 @@ import { ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { StatusLabel } from '../components/StatusLabel';
 import { developerProfile } from '../data/developer';
-import { products } from '../data/products';
+import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
 import { buildProductPath } from '../utils/routes';
 
 export function AboutPage() {
+  const { products } = useReleases();
   const [copiedHandle, setCopiedHandle] = useState(false);
 
   const handleCopyUsername = async () => {

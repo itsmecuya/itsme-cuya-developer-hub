@@ -1,77 +1,76 @@
 # Asset & Release Publishing Guide — ITSME CUYA Developer Hub
 
-This guide documents how to replace clean editorial fallbacks with official brand logos, app icons, screenshots, APK distribution URLs, and verified social links without modifying page components or layouts.
+This guide documents how official product assets and release metadata are integrated from the `CUYARA-Core` and `CUYARA-Lite` GitHub repositories, alongside how to supply studio-level assets (`ITSME CUYA` brand mark and social links).
 
-> **Anti-Fabrication Rule**: Never populate placeholder URLs, simulated screenshots, unverified checksums, or future release dates. Leave unready fields as `null` or `[]` so visitor pages present honest studio fallback states.
-
----
-
-## 1. Studio & Product Asset Directories (`public/assets/`)
-
-All static files inside `public/` are served from the root path (`/assets/...`) in both local dev and Vercel production builds:
-
-| Asset Type | Target Directory | Recommended Naming | Data Config File |
-| :--- | :--- | :--- | :--- |
-| Studio Brand Mark | `public/assets/branding/` | `itsme-cuya-logo.svg` | `src/data/developer.ts` (`brandLogoSlot.assetUrl`) |
-| App Logos | `public/assets/logos/` | `<product-slug>.png` or `.svg` | `src/data/products.ts` (`logo.assetUrl`) |
-| Product Icons | `public/assets/icons/` | `<icon-name>.svg` | Referenced as needed in `src/data/` |
-| Core Screenshots | `public/assets/screenshots/cuyara-core/` | `01-home.png`, `02-detail.png` | `src/data/products.ts` (`screenshots[]`) |
-| Lite Screenshots | `public/assets/screenshots/cuyara-lite/` | `01-home.png`, `02-detail.png` | `src/data/products.ts` (`screenshots[]`) |
-| Illustrations | `public/assets/illustrations/` | `<topic>.svg` or `.webp` | Optional visual assets |
-
-### Screenshot Entry Format (`src/data/products.ts`)
-
-```ts
-screenshots: [
-  {
-    src: '/assets/screenshots/cuyara-core/01-overview.png',
-    alt: 'CUYARA Core main Android dashboard view',
-    caption: 'Primary dashboard overview',
-  },
-],
-```
-
-Use high-DPI PNG or WebP captures taken directly from an Android device or emulator running the real app.
+> **Anti-Fabrication Rule**: Never populate placeholder URLs, simulated screenshots, unverified checksums, or future release dates. Leave unready studio/in-development fields as `null` or `[]`.
 
 ---
 
-## 2. Publishing an Official APK Release (`src/data/products.ts`)
+## 1. Connected GitHub Raw Assets (Released Products)
 
-Only update release distribution fields once a signed APK binary and release tag are live:
+Released products reference verified official assets from their respective GitHub repositories (`main` branch via `raw.githubusercontent.com`) inside `src/data/products.ts`:
 
-1. Verify `status` is `'released'`. (Never set `downloadUrl` or `githubReleaseUrl` on `in_development` projects — catalog validation and UI guards strictly reject unreleased downloads.)
-2. Set real binary metadata:
-   - `version`: Semantic version string (e.g. `'1.0.0'`)
-   - `versionCode`: Numeric Android build code (e.g. `1`)
-   - `apkSize`: Verified file size string (e.g. `'8.4 MB'`)
-   - `architecture`: ABI support (e.g. `'arm64-v8a, armeabi-v7a'`)
-   - `minAndroidVersion`: Minimum OS target (e.g. `'Android 8.0 (API 26)'`)
-   - `packageName`: Android application ID
-   - `sha256Checksum`: Verified SHA-256 hash of the signed APK
-   - `updatedAt` / `releaseDate`: ISO date (`'YYYY-MM-DD'`)
-   - `releaseNotes`: Concise summary of the release
-3. Set verified HTTPS URLs:
-   - `downloadUrl`: Direct `https://` APK artifact URL (HTTP, relative paths, and `javascript:` URLs are rejected automatically by `isValidHttpsUrl`).
-   - `githubReleaseUrl`: Direct `https://github.com/.../releases/tag/...` URL.
-4. Append the matching version entry to `versionHistory` on the product and in `src/data/changelog.ts`.
+### CUYARA Core (`itsmecuya/CUYARA-Core`)
+- **Logo** (`variant: 'wide'`): `https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/brand/cuyara-core-logo.svg`
+- **Hero Banner**: `https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/banners/cuyara-core-hero.svg`
+- **Architecture Diagram**: `https://raw.githubusercontent.com/itsmecuya/CUYARA-Core/main/assets/banners/cuyara-core-architecture.svg`
+- **Screenshots** (`10` authentic captures):
+  - `assets/screenshots/mobile-dashboard.png` (`9:16` portrait — featured inside studio Android device showcase)
+  - `assets/screenshots/dashboard-overview.png` (`16:10`)
+  - `assets/screenshots/automation-studio.png` (`16:10`)
+  - `assets/screenshots/pairing-session.png` (`16:10`)
+  - `assets/screenshots/business-center.png` (`16:10`)
+  - `assets/screenshots/business-inventory.png` (`16:10`)
+  - `assets/screenshots/business-pos.png` (`16:10`)
+  - `assets/screenshots/business-printer.png` (`16:10`)
+  - `assets/screenshots/bot-features.png` (`16:10`)
+  - `assets/screenshots/system-settings.png` (`16:10`)
+
+### CUYARA Lite (`itsmecuya/CUYARA-Lite`)
+- **Logo** (`variant: 'square'`): `https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/icons/cuyara-lite-logo.jpg`
+- **Banner**: `https://raw.githubusercontent.com/itsmecuya/CUYARA-Lite/main/assets/banner/cuyara-lite-banner.jpg`
+- **Screenshots** (`5` authentic captures):
+  - `assets/screenshots/dashboard.png` (`16:10`)
+  - `assets/screenshots/connection.png` (`16:10`)
+  - `assets/screenshots/features.png` (`16:10`)
+  - `assets/screenshots/multibot.png` (`16:10`)
+  - `assets/screenshots/tools.png` (`3:2`)
 
 ---
 
-## 3. Publishing Developer Social & Contact Links (`src/data/developer.ts`)
+## 2. Automatic GitHub Release Sync (`src/utils/githubReleases.ts`)
 
-Update `contactEmail` and `socialLinks[].url` inside `src/data/developer.ts` only when each channel URL is verified and public:
+Both released products bind their `githubRepo` (`itsmecuya/CUYARA-Core` and `itsmecuya/CUYARA-Lite`) to `<ReleaseDataProvider>` (`src/lib/releases.tsx`):
 
-- Leave `url: null` for unpublished profiles (`AboutPage` and `MainLayout` render `@itsme.cuya · Unpublished` cleanly without broken links).
-- Only use `https://` URLs for external social profiles.
+1. **Endpoints Queried**:
+   - `https://api.github.com/repos/itsmecuya/CUYARA-Core/releases/latest`
+   - `https://api.github.com/repos/itsmecuya/CUYARA-Lite/releases/latest`
+2. **Safety & Asset Selection Rules**:
+   - Excludes `draft: true` and `prerelease: true` payloads unconditionally.
+   - Selects `.apk` binaries strictly by `.apk` suffix and `application/vnd.android.package-archive` / `application/octet-stream` content type (never by asset array index).
+   - Selects matching `.sha256` checksum files alongside the normalized `sha256:` digest.
+   - Validates `https://` protocol via `isValidHttpsUrl` on both release page and download URLs.
+   - Parses both Markdown (`CUYARA-Core`) and HTML (`CUYARA-Lite`) release notes into clean text without raw HTML injection or emojis.
+   - **Never unlocks `in_development` projects** (`CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`).
+3. **Caching & Fallback**:
+   - Caches verified release snapshots in `localStorage` (`itsme-cuya-github-releases-v2`) with a **15-minute TTL** and a `6000ms` request timeout.
+   - If GitHub API rate-limits (`403`/`429`) or times out, the hub retains the cached snapshot or verified baseline data in `src/data/products.ts` and `src/data/changelog.ts` without UI crashes or flickering.
+
+---
+
+## 3. Studio Brand Mark & Developer Links (`src/data/developer.ts`)
+
+The **ITSME CUYA** studio brand uses its `IC` monogram fallback intentionally until a studio logo is supplied:
+
+- **Studio Logo**: Place `itsme-cuya-logo.svg` (or PNG) in `public/assets/branding/` and set `brandLogoSlot.assetUrl` in `src/data/developer.ts`. Do not reuse `CUYARA Core` or `CUYARA Lite` icons for the studio mark.
+- **Social Links & Contact**: Update `contactEmail` and `socialLinks[].url` in `src/data/developer.ts` with verified `https://` URLs when ready.
 
 ---
 
 ## 4. Verification After Content Updates
 
-Run the automated checks after adding assets or updating `src/data/*`:
-
 ```bash
 npm run lint
-npx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts
+npx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts
 npm run build
 ```

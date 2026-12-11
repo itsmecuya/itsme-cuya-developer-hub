@@ -2,13 +2,16 @@
 
 ## 1. Implementation Status
 
-The **ITSME CUYA — Official Developer Hub** web application is engineered as a standalone static React 19 + TypeScript + Vite 8 SPA separated from all Android application repositories.
+The **ITSME CUYA — Official Developer Hub** web application is a standalone React 19 + TypeScript + Vite 8 SPA synchronized automatically with public GitHub Releases and raw assets from:
+
+- **CUYARA Core**: `https://github.com/itsmecuya/CUYARA-Core`
+- **CUYARA Lite**: `https://github.com/itsmecuya/CUYARA-Lite`
 
 Implemented modules:
 - **Pages**: Home (`/`), Product Catalog (`/products`), Product Detail (`/products/:slug`), Download Center (`/downloads`, `/downloads/:slug`, `/downloads?product=...`), Changelog (`/changelog`), Documentation Center (`/docs`, `/docs/:productId`), News & Updates (`/updates`), About Developer (`/about`), and 404 fallback.
-- **Centralized Data (`src/data/`)**: `products.ts`, `developer.ts`, `changelog.ts`, `documentation.ts`, `updates.ts`.
-- **Safety & Invariants (`src/utils/catalog.ts`)**: Strict separation of `released` (`CUYARA Core`, `CUYARA Lite`) and `in_development` (`CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`), `isValidHttpsUrl` protocol validation, authoritative `resolveDownloadRequest` guard across direct URLs and query strings, and pre-download confirmation modal.
-- **SEO & Routing (`src/lib/router.tsx`, `public/`)**: Per-route `<title>`, `<meta name="description">`, `<link rel="canonical">`, OpenGraph/Twitter tags, dynamic Schema.org JSON-LD, `public/robots.txt`, and `public/sitemap.xml`.
+- **Release Sync Engine (`src/utils/githubReleases.ts`, `src/lib/releases.tsx`)**: Fetches `/releases/latest` from public GitHub APIs with 15-minute `localStorage` caching, timeout handling, stale-cache/baseline fallback on rate limits, strict `draft`/`prerelease` exclusion, safe `.apk`/`.sha256` asset matching, and Markdown/HTML release-note sanitization.
+- **Safety & Invariants (`src/utils/catalog.ts`)**: Strict separation of `released` (`CUYARA Core`, `CUYARA Lite`) and `in_development` (`CUYAX`, `CUYARA Pro`, `Dompet Detective`, `OURSPACE`, `Other Android Projects`), `isValidHttpsUrl` protocol validation, authoritative `resolveDownloadRequest` guard, and SHA-256 pre-download confirmation modal.
+- **Automation Workflow (`.github/workflows/release-sync-deploy.yml`)**: Verifies `npm ci`, `npm run lint`, unit tests, `npm run build`, and triggers `VERCEL_DEPLOY_HOOK_URL` when dispatched or scheduled.
 
 ---
 
@@ -18,82 +21,41 @@ Implemented modules:
 - **Owner / Organization**: `itsmecuya`
 - **Primary Branch**: `main`
 - **Production URL**: `https://itsme-cuya-hub.vercel.app/`
-- **Scope Boundary**: Dedicated web hub repository only; Android app repositories are untouched.
-- **GitHub Sync Note**: This runtime workspace does not maintain local `.git` credentials; synchronize changes via **AI Studio GitHub Sync / Push Changes** or manual Git push after export.
+- **Scope Boundary**: Dedicated web hub repository only; Android app repositories (`CUYARA-Core`, `CUYARA-Lite`) are untouched.
 
 ---
 
-## 3. Key Files & Exclusion Guardrails
+## 3. GitHub Actions & Vercel Automated Redeploy Setup
 
-### Tracked Application Files
-- `index.html` — Root HTML shell, fonts, OpenGraph/Twitter defaults, and base JSON-LD
-- `metadata.json` — Studio application metadata
-- `package.json` & `package-lock.json` — Synchronized scripts (`dev`, `build`, `lint`, `preview`) and locked Vite 8 / `esbuild ^0.28.0` tree
-- `tsconfig.json` & `vite.config.ts` — TypeScript config + Rolldown vendor chunk splitting
-- `vercel.json` — Vercel SPA fallback rewrite (`/(.*) -> /index.html`) and security headers (`nosniff`, `SAMEORIGIN`, strict referrer policy)
-- `.gitignore` — Excludes `node_modules/`, `dist/`, `build/`, `.env*` (except `.env.example`), `.playwright-cli/`, `.aistudio/`, `.vercel/`, and `*.log`
-- `.env.example` — Non-secret environment template
-- `public/` — `robots.txt`, `sitemap.xml`, and `assets/{branding,icons,illustrations,logos,screenshots}`
-- `src/` — Pages, components, layouts, centralized data, types, utilities, and unit tests
-- `docs/` — `ASSET_GUIDE.md`, `PROJECT_STATUS.md`, `GITHUB_VERCEL_HANDOFF.md`, `EXECUTION_CHECKPOINT.md`
+The workflow file `.github/workflows/release-sync-deploy.yml` is preconfigured without hardcoded secrets. Complete these one-time owner settings on GitHub & Vercel to activate automatic redeploys:
 
-### Excluded from Git
-- `node_modules/`
-- `dist/` and `build/`
-- `.env*` (all local secret files)
-- `.playwright-cli/`, `.aistudio/`, `.vercel/`, and `*.log`
+1. **Create a Vercel Deploy Hook**:
+   - In Vercel Dashboard -> Project (`itsme-cuya-developer-hub`) -> **Settings** -> **Git** -> **Deploy Hooks**.
+   - Create a hook targeting branch `main` (e.g., `github-release-sync`) and copy the generated URL.
+2. **Add Hub Repository Secret**:
+   - In GitHub `itsmecuya/itsme-cuya-developer-hub` -> **Settings** -> **Secrets and variables** -> **Actions**.
+   - Add a New repository secret named **`VERCEL_DEPLOY_HOOK_URL`** with the Vercel Deploy Hook URL.
+3. **Optional — Auto-Trigger From `CUYARA-Core` & `CUYARA-Lite` Releases**:
+   - Create a fine-grained GitHub Personal Access Token (`HUB_DISPATCH_TOKEN`) scoped to `itsmecuya/itsme-cuya-developer-hub` (`Contents: Read and write` or repository dispatch permission) and save it as a secret in `CUYARA-Core` and `CUYARA-Lite`.
+   - Add a `release: types: [published]` workflow step in each Android repo posting `{"event_type":"product-release-published"}` to `https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches`.
+   - Note: Even without cross-repo dispatch, client browsers sync live GitHub Releases automatically within the 15-minute cache window, and the hub workflow also runs a daily `schedule` + `workflow_dispatch` trigger.
 
 ---
 
 ## 4. Build & Vercel Deployment Configuration
 
 - **Framework Preset**: `Vite`
-- **Install Command**: `npm ci` (verified with 0 vulnerabilities)
+- **Install Command**: `npm ci`
 - **Build Command**: `npm run build` (`vite build`)
 - **Type Check Command**: `npm run lint` (`tsc --noEmit`)
 - **Output Directory**: `dist`
-- **SPA Routing (`vercel.json`)**: All non-file routes rewrite to `/index.html` so direct visits to `/products`, `/products/cuyara-core`, `/downloads/cuyax`, `/changelog`, `/docs`, `/updates`, and `/about` resolve cleanly on Vercel Hobby.
+- **SPA Routing (`vercel.json`)**: Rewrites all non-file routes to `/index.html` with security headers (`nosniff`, `SAMEORIGIN`, strict referrer policy).
 
 ---
 
 ## 5. GitHub Synchronization Steps
 
-### Option A — Using AI Studio GitHub Sync / Push Changes
 1. Open the GitHub integration / Sync panel in AI Studio.
 2. Select target repository **`itsmecuya/itsme-cuya-developer-hub`** on branch **`main`**.
-3. Confirm `.env*` secrets, `node_modules/`, `.playwright-cli/`, and `dist/` remain excluded.
-4. Click **Push Changes** / **Sync to GitHub**.
-
-### Option B — Manual Git CLI Sync (after downloading/exporting locally)
-```bash
-git status
-git add .
-git commit -m "chore: finalize production build, SEO, download guard, and docs"
-git push origin main
-```
-
-### Vercel Hobby Verification After Push
-1. Open [Vercel Dashboard](https://vercel.com) for `itsme-cuya-developer-hub`.
-2. Confirm the new `main` commit builds cleanly (`npm run build` → `dist`).
-3. Verify `https://itsme-cuya-hub.vercel.app/` serves `/`, `/products/cuyara-core`, `/downloads/cuyax`, `/robots.txt`, and `/sitemap.xml` properly.
-
----
-
-## 6. Checkpoint Summary (DONE / PENDING / NEXT)
-
-### DONE
-- Full studio visual redesign preserved and verified across desktop (`1440×900`, `1280×800`) and mobile (`390×844`, `360×740`).
-- Removed all visitor-facing raw file paths (`src/data/`, `public/assets/`, `screenshots/`) and placeholder strings.
-- Hardened download guard (`resolveDownloadRequest`, `isValidHttpsUrl`) across `/products/:slug`, `/downloads`, `/downloads/:slug`, and `/downloads?product=...`.
-- Added `public/robots.txt`, `public/sitemap.xml`, per-route canonical links, OpenGraph/Twitter sync, and route-aware Schema.org JSON-LD.
-- Added Vite Rolldown vendor chunk splitting (`vendor-react`, `vendor-motion`, `vendor-icons`), resolving chunk-size and `__dirname` build warnings.
-- Verified `npm ci` (0 vulnerabilities), `tsc --noEmit`, 14/14 unit tests, `vite build`, and 18/18 Chromium routes.
-
-### PENDING (External Owner Input / Sync)
-- Synchronizing this workspace to `itsmecuya/itsme-cuya-developer-hub` (`main`) via AI Studio GitHub Sync and verifying live Vercel build.
-- Uploading official brand logo, product icons, real screenshots, APK distribution URLs, SHA-256 hashes, and verified social URLs per `docs/ASSET_GUIDE.md`.
-
-### NEXT
-1. Trigger **GitHub Sync / Push Changes** to `itsmecuya/itsme-cuya-developer-hub` (`main`).
-2. Confirm live deployment at `https://itsme-cuya-hub.vercel.app/`.
-3. Drop verified studio logos, screenshots, and release links when available.
+3. Confirm `.env*` secrets, `node_modules/`, `.playwright-cli/`, and `dist/` remain excluded by `.gitignore`.
+4. Push changes and verify `https://itsme-cuya-hub.vercel.app/` builds cleanly.

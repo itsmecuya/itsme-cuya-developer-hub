@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Download, ExternalLink, Info, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Download, ExternalLink, Info, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { DownloadConfirmationModal } from '../components/DownloadConfirmationModal';
 import { ProductLogoSlot } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
-import { products } from '../data/products';
+import { useReleases } from '../lib/releases';
 import { Link, useRouter } from '../lib/router';
 import type { Product } from '../types/hub';
 import {
@@ -20,6 +20,8 @@ interface DownloadsPageProps {
 }
 
 export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
+  const { products, isSyncing, lastSyncedAt, rateLimited, errorCount, refreshReleases } =
+    useReleases();
   const { search } = useRouter();
   const releasedProducts = getReleasedProducts(products);
   const inDevProducts = getInDevelopmentProducts(products);
@@ -34,7 +36,19 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
   const directResolution = useMemo(() => {
     if (!targetSlug) return null;
     return resolveDownloadRequest(products, targetSlug);
-  }, [targetSlug]);
+  }, [products, targetSlug]);
+
+  const formattedSyncTime = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    try {
+      return new Date(lastSyncedAt).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+    } catch {
+      return lastSyncedAt;
+    }
+  }, [lastSyncedAt]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -48,7 +62,7 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
             Download Center
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-            Verified Android APK release distribution for released ITSME CUYA applications. Every active download requires explicit version and source confirmation prior to file retrieval.
+            Verified Android APK release distribution for released ITSME CUYA applications. Every active download points to official GitHub Releases and requires confirmation prior to download.
           </p>
         </div>
 
@@ -59,6 +73,29 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
           <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
             Strictly limited to graduated <span className="text-[#F5F5F7]">Released</span> builds ({releasedProducts.length} active tracks). In-development binaries are withheld.
           </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F212D] pt-2.5 text-[11px]">
+            <span className="font-mono text-[#71717A]">
+              {rateLimited
+                ? 'API rate limit — using verified snapshot'
+                : errorCount > 0
+                  ? 'Offline fallback — using verified snapshot'
+                  : formattedSyncTime
+                    ? `Synced ${formattedSyncTime}`
+                    : 'Verified GitHub release baseline'}
+            </span>
+            <button
+              type="button"
+              onClick={() => void refreshReleases(true)}
+              disabled={isSyncing}
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#C4B5FD] hover:text-[#F5F5F7] disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-3 w-3 ${isSyncing ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isSyncing ? 'Syncing...' : 'Refresh'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -129,13 +166,13 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                 {/* Left Column: Package Identity & Binary Manifest */}
                 <div className="lg:col-span-5">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                       <ProductLogoSlot product={product} size="md" />
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-mono text-[11px] text-[#71717A]">
                           0{index + 1} · {product.platform}
                         </p>
-                        <h3 className="mt-0.5 font-display text-2xl font-bold text-[#F5F5F7]">
+                        <h3 className="mt-0.5 font-display text-2xl font-bold text-[#F5F5F7] truncate">
                           <Link
                             to={buildProductPath(product.slug)}
                             className="transition-colors hover:text-[#C4B5FD]"
@@ -180,6 +217,12 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                         {product.packageName ?? 'Pending'}
                       </dd>
                     </div>
+                    <div className="flex items-center justify-between py-2.5">
+                      <dt className="text-[#71717A]">Published Date</dt>
+                      <dd className="font-mono tabular-nums text-[#A1A1AA]">
+                        {product.updatedAt ?? 'Pending'}
+                      </dd>
+                    </div>
                   </dl>
                 </div>
 
@@ -202,7 +245,20 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
 
                     {product.sha256Checksum && (
                       <div className="mt-5 border-t border-[#1F212D] pt-4">
-                        <p className="font-mono text-[11px] text-[#71717A]">SHA-256 Checksum</p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-mono text-[11px] text-[#71717A]">SHA-256 Checksum</p>
+                          {product.checksumUrl && (
+                            <a
+                              href={product.checksumUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#C4B5FD] hover:underline"
+                            >
+                              <span>Official .sha256 file</span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          )}
+                        </div>
                         <p className="mt-1 font-mono text-xs text-[#F5F5F7] break-all">
                           {product.sha256Checksum}
                         </p>

@@ -5,8 +5,8 @@ import { HeroEcosystemStage } from '../components/HeroEcosystemStage';
 import { ProductLogoSlot } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
 import { developerProfile } from '../data/developer';
-import { products } from '../data/products';
 import { updatePosts } from '../data/updates';
+import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
 import {
   getFeaturedProducts,
@@ -17,6 +17,7 @@ import {
 import { buildProductPath } from '../utils/routes';
 
 export function HomePage() {
+  const { products } = useReleases();
   const featuredProducts = getFeaturedProducts(products);
   const releasedCount = getReleasedProducts(products).length;
   const recentlyUpdated = getRecentlyUpdatedProducts(products);

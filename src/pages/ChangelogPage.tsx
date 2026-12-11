@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { changelogEntries } from '../data/changelog';
-import { products } from '../data/products';
+import { RefreshCw } from 'lucide-react';
+import { useReleases } from '../lib/releases';
 import type { ChangelogCategory } from '../types/hub';
 import { filterChangelogEntries, findProductBySlugOrId } from '../utils/catalog';
 
@@ -22,6 +22,7 @@ const ORDERED_SECTION_KEYS: ChangelogCategory[] = [
 ];
 
 export function ChangelogPage() {
+  const { products, changelogEntries, isSyncing, refreshReleases } = useReleases();
   const [selectedProductId, setSelectedProductId] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<'all' | ChangelogCategory>('all');
 
@@ -31,21 +32,33 @@ export function ChangelogPage() {
         productId: selectedProductId,
         category: selectedCategory,
       }),
-    [selectedProductId, selectedCategory]
+    [changelogEntries, selectedProductId, selectedCategory]
   );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <header className="border-b border-[#1F212D] pb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
-          Release Ledger
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl">
-          Changelog
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          Centralized version history across ITSME CUYA software releases, organized by Added, Changed, Fixed, Removed, and Security records.
-        </p>
+      <header className="flex flex-col gap-6 border-b border-[#1F212D] pb-8 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#8B5CF6]">
+            Release Ledger
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#F5F5F7] sm:text-5xl">
+            Changelog
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+            Centralized version history across ITSME CUYA software releases, synchronized from official GitHub Releases and organized by Added, Changed, Fixed, Removed, and Security records.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void refreshReleases(true)}
+          disabled={isSyncing}
+          className="inline-flex items-center gap-2 border border-[#272937] bg-[#13141C] px-3.5 py-2 text-xs font-medium text-[#F5F5F7] transition-colors hover:border-[#3A3D52] disabled:opacity-60 whitespace-nowrap shrink-0"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <span>{isSyncing ? 'Syncing Releases...' : 'Sync Releases'}</span>
+        </button>
       </header>
 
       {/* Asymmetric Timeline Split: Left Filter Rail / Right Release Ledger */}

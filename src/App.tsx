@@ -4,6 +4,7 @@
  */
 import { MotionConfig } from 'motion/react';
 import { MainLayout } from './layouts/MainLayout';
+import { ReleaseDataProvider } from './lib/releases';
 import { RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
 import { ChangelogPage } from './pages/ChangelogPage';
@@ -43,11 +44,13 @@ function HubRoutes() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <RouterProvider>
-        <MainLayout>
-          <HubRoutes />
-        </MainLayout>
-      </RouterProvider>
+      <ReleaseDataProvider>
+        <RouterProvider>
+          <MainLayout>
+            <HubRoutes />
+          </MainLayout>
+        </RouterProvider>
+      </ReleaseDataProvider>
     </MotionConfig>
   );
 }

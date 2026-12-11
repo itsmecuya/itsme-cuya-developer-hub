@@ -1,12 +1,14 @@
 export type ProductStatus = 'released' | 'in_development';
 
 export interface ProductLogoSlot {
-  /** Relative URL to official logo asset (e.g. "/assets/logos/cuyara-core.svg"). Null displays an editorial monogram slot. */
+  /** Official logo URL (relative /assets/... or verified https://raw.githubusercontent.com/...). Null displays an editorial monogram slot. */
   assetUrl: string | null;
   /** Short 2-3 character fallback monogram rendered inside the asset slot frame. */
   monogram: string;
-  /** Expected file path hint shown in the empty asset slot for content maintainers. */
+  /** Expected file path hint shown in docs for content maintainers. */
   recommendedPath: string;
+  /** Aspect proportion hint: 'square' fits icon marks (1:1); 'wide' fits horizontal wordmark SVGs. */
+  variant?: 'square' | 'wide';
 }
 
 export interface ProductScreenshot {
@@ -14,7 +16,27 @@ export interface ProductScreenshot {
   src: string;
   alt: string;
   caption?: string;
-  aspectRatio?: '16:9' | '9:16' | '4:3';
+  aspectRatio?: '16:10' | '16:9' | '9:16' | '4:3' | '3:2';
+}
+
+export interface ProductBannerAsset {
+  src: string;
+  alt: string;
+  aspectRatio?: string;
+}
+
+export interface ProductArchitectureAsset {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
+export interface ProductReleaseSyncState {
+  source: 'baseline' | 'github-live' | 'github-cache';
+  syncedAt: string | null;
+  stale?: boolean;
+  rateLimited?: boolean;
+  errorMessage?: string | null;
 }
 
 export interface ProductVersionHistoryItem {
@@ -39,7 +61,11 @@ export interface Product {
   category: string;
   featured?: boolean;
   recentlyUpdated?: boolean;
+  /** Public GitHub repository slug (`owner/repo`) used for live Release API sync on released products. */
+  githubRepo?: string | null;
   logo: ProductLogoSlot;
+  banner?: ProductBannerAsset | null;
+  architectureDiagram?: ProductArchitectureAsset | null;
   features: string[];
   screenshots: ProductScreenshot[];
   /** Latest version string (e.g. "1.0.0"). Keep null until an official release tag exists. */
@@ -50,6 +76,7 @@ export interface Product {
   minAndroidVersion: string | null;
   packageName: string | null;
   sha256Checksum: string | null;
+  checksumUrl?: string | null;
   updatedAt: string | null;
   releaseDate: string | null;
   releaseNotes: string | null;
@@ -59,6 +86,7 @@ export interface Product {
   githubReleaseUrl: string | null;
   documentationSlug: string;
   versionHistory: ProductVersionHistoryItem[];
+  releaseSync?: ProductReleaseSyncState;
 }
 
 export type ChangelogCategory = 'Added' | 'Changed' | 'Fixed' | 'Removed' | 'Security';

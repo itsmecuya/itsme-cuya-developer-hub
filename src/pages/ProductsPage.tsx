@@ -3,7 +3,7 @@ import { ArrowUpRight, Search } from 'lucide-react';
 import { FlagshipShowcase } from '../components/FlagshipShowcase';
 import { ProductLogoSlot } from '../components/ProductAssetSlots';
 import { StatusLabel } from '../components/StatusLabel';
-import { products } from '../data/products';
+import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
 import type { ProductStatus } from '../types/hub';
 import { filterProducts } from '../utils/catalog';
@@ -18,12 +18,13 @@ const FILTER_TABS: { value: StatusFilter; label: string }[] = [
 ];
 
 export function ProductsPage() {
+  const { products } = useReleases();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(
     () => filterProducts(products, { status: statusFilter, query }),
-    [statusFilter, query]
+    [products, statusFilter, query]
   );
 
   const releasedList = useMemo(
