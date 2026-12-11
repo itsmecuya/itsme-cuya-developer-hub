@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
   GitBranch,
   RefreshCw,
@@ -18,6 +19,8 @@ import { useReleases } from '../lib/releases';
 import { Link } from '../lib/router';
 import {
   buildCommandCenterSnapshot,
+  buildSanitizedDiagnosticReport,
+  formatFreshnessLabel,
   type IntegrationHealthStatus,
 } from '../utils/commandCenter';
 import { buildProductPath } from '../utils/routes';
@@ -52,13 +55,18 @@ export function CommandCenterPage() {
     products,
     historyByRepo,
     excludedTagsByRepo,
+    releaseChanges,
+    incompleteReleases,
     workflowRuns,
     workflowStatusError,
+    eventLogs,
+    freshnessState,
     isSyncing,
     lastSyncedAt,
     rateLimited,
     refreshReleases,
   } = useReleases();
+  const [visibleActivityCount, setVisibleActivityCount] = useState(8);
 
   const snapshot = useMemo(
     () =>
@@ -84,6 +92,25 @@ export function CommandCenterPage() {
     }
   }, [lastSyncedAt]);
 
+  const handleExportDiagnostics = () => {
+    const json = buildSanitizedDiagnosticReport(
+      snapshot,
+      eventLogs,
+      releaseChanges,
+      incompleteReleases,
+      freshnessState
+    );
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `itsme-cuya-hub-diagnostics-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <header className="space-y-8 border-b border-[#1F212D] pb-8">
@@ -103,20 +130,31 @@ export function CommandCenterPage() {
           </div>
 
           <div className="flex flex-col items-start gap-2 lg:items-end">
-            <button
-              type="button"
-              onClick={() => void refreshReleases(true)}
-              disabled={isSyncing}
-              className="inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#7C3AED] disabled:opacity-60 whitespace-nowrap shrink-0"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>{isSyncing ? 'Syncing Repositories...' : 'Force Sync All'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportDiagnostics}
+                className="inline-flex items-center gap-1.5 border border-[#272937] bg-[#13141C] px-3.5 py-2.5 text-xs font-medium text-[#F5F5F7] hover:border-[#3A3D52] whitespace-nowrap shrink-0"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export Diagnostics</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void refreshReleases(true)}
+                disabled={isSyncing}
+                className="inline-flex items-center gap-2 bg-[#8B5CF6] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#7C3AED] disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isSyncing ? 'Syncing Repositories...' : 'Force Sync All'}</span>
+              </button>
+            </div>
             <p className="font-mono text-[11px] text-[#71717A] tabular-nums">
-              {rateLimited ? 'GitHub API rate limit active · ' : ''}
+              {formatFreshnessLabel(freshnessState)} ·{' '}
+              {rateLimited ? 'Rate limit active · ' : ''}
               Last sync: {formattedSyncTime}
             </p>
           </div>
@@ -398,34 +436,45 @@ export function CommandCenterPage() {
           {snapshot.activity.length === 0 ? (
             <p className="py-8 text-sm text-[#A1A1AA]">No release activity records available yet.</p>
           ) : (
-            <ul className="divide-y divide-[#1F212D] border-b border-[#1F212D]">
-              {snapshot.activity.slice(0, 8).map((item) => (
-                <li key={item.id} className="py-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <Link
-                        to={buildProductPath(item.productSlug)}
-                        className="font-display text-sm font-semibold text-[#F5F5F7] hover:text-[#C4B5FD]"
-                      >
-                        {item.productName}
-                      </Link>
-                      <span className="font-mono text-xs text-[#C4B5FD] tabular-nums">
-                        v{item.version}
-                      </span>
-                      {item.apkSize && (
-                        <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
-                          · {item.apkSize}
+            <div>
+              <ul className="divide-y divide-[#1F212D] border-b border-[#1F212D]">
+                {snapshot.activity.slice(0, visibleActivityCount).map((item) => (
+                  <li key={item.id} className="py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <Link
+                          to={buildProductPath(item.productSlug)}
+                          className="font-display text-sm font-semibold text-[#F5F5F7] hover:text-[#C4B5FD]"
+                        >
+                          {item.productName}
+                        </Link>
+                        <span className="font-mono text-xs text-[#C4B5FD] tabular-nums">
+                          v{item.version}
                         </span>
-                      )}
+                        {item.apkSize && (
+                          <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                            · {item.apkSize}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono text-xs text-[#71717A] tabular-nums">
+                        {item.date || 'Published'}
+                      </span>
                     </div>
-                    <span className="font-mono text-xs text-[#71717A] tabular-nums">
-                      {item.date || 'Published'}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">{item.summary}</p>
-                </li>
-              ))}
-            </ul>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">{item.summary}</p>
+                  </li>
+                ))}
+              </ul>
+              {snapshot.activity.length > visibleActivityCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleActivityCount((prev) => prev + 8)}
+                  className="mt-4 border border-[#272937] bg-[#13141C] px-3.5 py-2 text-xs font-medium text-[#C4B5FD] hover:border-[#3A3D52]"
+                >
+                  Show More Activity ({snapshot.activity.length - visibleActivityCount} remaining)
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -434,13 +483,43 @@ export function CommandCenterPage() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
               <h2 className="font-display text-xl font-semibold text-[#F5F5F7]">
-                Integration Error Summary
+                Integration Error &amp; Release Intelligence
               </h2>
             </div>
             <Link to="/security" className="text-xs font-medium text-[#C4B5FD] hover:text-[#F5F5F7]">
               Security Center →
             </Link>
           </div>
+
+          {releaseChanges.length > 0 && (
+            <div className="mt-4 border border-[#1F212D] bg-[#13141C] p-3.5 text-xs">
+              <p className="font-mono text-[11px] uppercase text-[#C4B5FD]">
+                Detected Release Transitions ({releaseChanges.length})
+              </p>
+              <ul className="mt-1.5 space-y-1 text-[#A1A1AA]">
+                {releaseChanges.slice(0, 4).map((evt) => (
+                  <li key={`${evt.repo}:${evt.newTag}`} className="font-mono text-[11px]">
+                    {evt.productName}: {evt.previousTag ?? 'baseline'} → {evt.newTag}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {incompleteReleases.length > 0 && (
+            <div className="mt-4 border border-amber-500/30 bg-[#13141C] p-3.5 text-xs">
+              <p className="font-mono text-[11px] uppercase text-amber-400">
+                Incomplete Release Metadata ({incompleteReleases.length})
+              </p>
+              <ul className="mt-1.5 space-y-1 text-[#D4D4D8]">
+                {incompleteReleases.map((item) => (
+                  <li key={item.productId}>
+                    {item.productName}: missing {item.missingFields.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {snapshot.errors.length === 0 ? (
             <div className="border-b border-[#1F212D] py-6 text-xs leading-relaxed text-[#A1A1AA]">
@@ -453,10 +532,16 @@ export function CommandCenterPage() {
             <ul className="divide-y divide-[#1F212D] border-b border-[#1F212D]">
               {snapshot.errors.map((err, idx) => (
                 <li key={`${err.scope}-${idx}`} className="py-4 text-xs">
-                  <p className="font-mono text-[11px] uppercase text-amber-400">
-                    {err.source} · {err.scope}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[11px] uppercase text-amber-400">
+                      {err.source} · {err.scope}
+                    </p>
+                    <span className="font-mono text-[10px] text-[#71717A]">
+                      [{err.category}] {err.retryRecommended ? 'Retryable' : 'Action Needed'}
+                    </span>
+                  </div>
                   <p className="mt-1 text-[#D4D4D8]">{err.message}</p>
+                  <p className="mt-1 text-[11px] text-[#A1A1AA]">Guidance: {err.guidance}</p>
                 </li>
               ))}
             </ul>

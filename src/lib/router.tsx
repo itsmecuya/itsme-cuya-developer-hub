@@ -71,6 +71,33 @@ function buildStructuredData(route: AppRoute, canonicalUrl: string, product?: Pr
     };
   }
 
+  if (route.page === 'support') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      name: 'Support & Feedback Center — ITSME CUYA',
+      url: canonicalUrl,
+      description: 'Official bug reporting and feature proposal guide via GitHub Issues.',
+    };
+  }
+
+  if (route.page === 'integrations' || route.page === 'onboarding') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'TechArticle',
+      headline:
+        route.page === 'integrations'
+          ? 'API & Integration Center — ITSME CUYA'
+          : 'Developer Onboarding & Readiness — ITSME CUYA',
+      url: canonicalUrl,
+      author: {
+        '@type': 'Person',
+        name: developerProfile.name,
+        alternateName: developerProfile.username,
+      },
+    };
+  }
+
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',

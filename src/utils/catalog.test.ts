@@ -6,9 +6,11 @@ import { updatePosts } from '../data/updates';
 import {
   canDownloadProduct,
   createProductRegistration,
+  detectMetadataReleaseConflicts,
   filterChangelogEntries,
   filterProducts,
   filterUpdates,
+  formatSupportStatusText,
   getInDevelopmentProducts,
   getProductCategories,
   getProductLifecycleCounts,
@@ -253,7 +255,10 @@ test('getProductLifecycleCounts, getProductCategories, and category filter behav
   assert.equal(counts.total, 7);
   assert.equal(counts.stable, 2);
   assert.equal(counts.development, 5);
+  assert.equal(counts.planning, 0);
+  assert.equal(counts.testing, 0);
   assert.equal(counts.beta, 0);
+  assert.equal(counts.deprecated, 0);
   assert.equal(counts.archived, 0);
 
   const categories = getProductCategories(products);
@@ -265,3 +270,21 @@ test('getProductLifecycleCounts, getProductCategories, and category filter behav
   assert.ok(scoped.every((p) => p.category === firstCategory));
 });
 
+test('formatSupportStatusText, relatedProductIds integrity, and detectMetadataReleaseConflicts work cleanly', () => {
+  assert.equal(formatSupportStatusText(products[0]), 'Active Support');
+  assert.equal(formatSupportStatusText(products[2]), 'Internal Only (Pre-Release)');
+  assert.deepEqual(detectMetadataReleaseConflicts(products[0]), []);
+
+  const brokenRelation: Product[] = [
+    ...products,
+    {
+      ...products[2],
+      id: 'bad-rel-test',
+      slug: 'bad-rel-test',
+      relatedProductIds: ['bad-rel-test', 'does-not-exist'],
+    },
+  ];
+  const issues = validateProductCatalog(brokenRelation);
+  assert.ok(issues.some((m) => m.includes('cannot reference itself')));
+  assert.ok(issues.some((m) => m.includes('unknown relatedProductId')));
+});

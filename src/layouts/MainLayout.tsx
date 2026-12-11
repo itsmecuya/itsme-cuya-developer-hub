@@ -20,6 +20,12 @@ export function MainLayout({ children }: MainLayoutProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B10] text-[#F5F5F7]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-[#8B5CF6] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Sticky Studio Top Bar — Strict 3-Zone Single-Row Contract */}
       <header className="sticky top-0 z-40 border-b border-[#1F212D] bg-[#0B0B10]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
@@ -42,7 +48,10 @@ export function MainLayout({ children }: MainLayoutProps) {
                 item.page === route.page ||
                 (item.page === 'products' && route.page === 'product-detail') ||
                 (item.page === 'command-center' &&
-                  (route.page === 'analytics' || route.page === 'security'));
+                  (route.page === 'analytics' ||
+                    route.page === 'security' ||
+                    route.page === 'integrations' ||
+                    route.page === 'onboarding'));
 
               return (
                 <Link
@@ -106,7 +115,10 @@ export function MainLayout({ children }: MainLayoutProps) {
                   item.page === route.page ||
                   (item.page === 'products' && route.page === 'product-detail') ||
                   (item.page === 'command-center' &&
-                    (route.page === 'analytics' || route.page === 'security'));
+                    (route.page === 'analytics' ||
+                      route.page === 'security' ||
+                      route.page === 'integrations' ||
+                      route.page === 'onboarding'));
 
                 return (
                   <li key={item.path}>
@@ -131,7 +143,9 @@ export function MainLayout({ children }: MainLayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+        {children}
+      </main>
 
       {/* Editorial Studio Footer */}
       <footer className="border-t border-[#1F212D] bg-[#0B0B10]">
@@ -174,6 +188,14 @@ export function MainLayout({ children }: MainLayoutProps) {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    to="/support"
+                    className="text-[#A1A1AA] transition-colors hover:text-[#F5F5F7]"
+                  >
+                    Support &amp; Feedback
+                  </Link>
+                </li>
               </ul>
             </div>
 

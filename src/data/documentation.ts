@@ -26,6 +26,8 @@ export const hubGuideArticles: HubGuideArticle[] = [
     summary:
       'Overview of the ITSME CUYA Developer Hub, product status boundaries, and how releases sync from GitHub.',
     sourceDoc: 'README.md',
+    versionLabel: 'Hub Evolution v2',
+    relatedArticleIds: ['developer-guide', 'installation-config', 'contribution-guide'],
     sections: [
       {
         id: 'hub-overview',
@@ -62,6 +64,8 @@ export const hubGuideArticles: HubGuideArticle[] = [
     summary:
       'Commands, Vite/TypeScript settings, environment variable boundaries, and Vercel Hobby SPA setup.',
     sourceDoc: 'README.md & vercel.json',
+    versionLabel: 'Hub Evolution v2',
+    relatedArticleIds: ['getting-started', 'developer-guide', 'migration-guide'],
     sections: [
       {
         id: 'local-commands',
@@ -71,14 +75,14 @@ export const hubGuideArticles: HubGuideArticle[] = [
         ],
         codeSnippet: {
           label: 'Terminal Commands',
-          code: `npm ci\nnpm run dev\nnpm run lint\nnpx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts\nnpm run build`,
+          code: `npm ci\nnpm run dev\nnpm run lint\nnpx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts src/utils/ultimateUpgrade.test.ts\nnpm run build`,
         },
       },
       {
         id: 'env-variables',
         heading: 'Environment Variables & Vercel SPA Routing',
         paragraphs: [
-          'vercel.json rewrites all client routes to /index.html and enforces X-Content-Type-Options: nosniff, X-Frame-Options: DENY, and Referrer-Policy.',
+          'vercel.json rewrites all client routes to /index.html and enforces X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Referrer-Policy, and Permissions-Policy.',
           'Never store private tokens in VITE_* client variables. Optional analytics or Vercel deployment proxies must run server-side.',
         ],
       },
@@ -86,6 +90,42 @@ export const hubGuideArticles: HubGuideArticle[] = [
     relatedRoutes: [
       { label: 'Security & Reliability', to: '/security' },
       { label: 'Product Analytics', to: '/analytics' },
+    ],
+  },
+  {
+    id: 'developer-guide',
+    categoryKey: 'developer-guide',
+    categoryLabel: 'Developer Guide',
+    title: 'Ecosystem Architecture & Engineering Contracts',
+    summary:
+      'Deep-dive into catalog invariants, lifecycle stages, support status, and client/server separation in the ITSME CUYA ecosystem.',
+    sourceDoc: 'docs/ULTIMATE_ARCHITECTURE.md',
+    versionLabel: 'Hub Evolution v2',
+    relatedArticleIds: ['api-integration', 'contribution-guide', 'security-practices'],
+    sections: [
+      {
+        id: 'single-source-catalog',
+        heading: 'Single Source Catalog & Lifecycle Model',
+        paragraphs: [
+          'Every product card, download guard, documentation page, and Command Center row derives strictly from src/data/products.ts combined with live GitHub Releases synchronization.',
+          'Products carry a binary public distribution status (released vs in_development), a granular lifecycleStage (planning, development, testing, beta, stable, deprecated, archived), and a clear supportStatus.',
+        ],
+        bullets: [
+          'In-development items force downloadUrl: null and githubReleaseUrl: null at both type/factory and runtime validation layers.',
+          'Released items sync against public api.github.com endpoints while falling back deterministically to 15-minute localStorage cache or verified baseline snapshots.',
+        ],
+      },
+      {
+        id: 'observability-contracts',
+        heading: 'Failure Classification & Sanitized Telemetry',
+        paragraphs: [
+          'Transient network faults, API rate limits (HTTP 403/429), timeout aborts, and invalid payloads map to explicit FailureCategory outcomes with retry guidance rather than generic error strings.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'API & Integration Center', to: '/integrations' },
+      { label: 'Developer Onboarding', to: '/onboarding' },
     ],
   },
   {
@@ -159,6 +199,8 @@ export const hubGuideArticles: HubGuideArticle[] = [
     summary:
       'Strict rules separating stable public APK distributions from draft and prerelease tags.',
     sourceDoc: 'docs/ASSET_GUIDE.md & src/utils/githubReleases.ts',
+    versionLabel: 'Hub Evolution v2',
+    relatedArticleIds: ['migration-guide', 'github-integration', 'security-practices'],
     sections: [
       {
         id: 'stable-only',
@@ -179,6 +221,44 @@ export const hubGuideArticles: HubGuideArticle[] = [
     relatedRoutes: [
       { label: 'Download Center', to: '/downloads' },
       { label: 'Centralized Changelog', to: '/changelog' },
+    ],
+  },
+  {
+    id: 'migration-guide',
+    categoryKey: 'migration-guide',
+    categoryLabel: 'Migration & Upgrade Guide',
+    title: 'Upgrading CUYARA Builds & Migrating Hub Integrations',
+    summary:
+      'Safe Android APK upgrade procedures, signature continuity rules, and graduating in_development products to released.',
+    sourceDoc: 'docs/NEW_APP_INTEGRATION_GUIDE.md & src/data/changelog.ts',
+    versionLabel: 'Hub Evolution v2',
+    relatedArticleIds: ['release-management', 'contribution-guide', 'troubleshooting'],
+    sections: [
+      {
+        id: 'android-apk-upgrades',
+        heading: 'In-Place Android APK Upgrade Rules',
+        paragraphs: [
+          'Signed releases sharing the official release keystore (for example, CUYARA Lite v1.0.0 Build 5+ upgrading to v1.1.0 Build 7) support direct in-place installation while keeping local session directories intact.',
+          'Never install a debug build or third-party unsigned package over an official release; Android will reject signature mismatches or risk corrupting isolated workspace directories.',
+        ],
+      },
+      {
+        id: 'graduating-products',
+        heading: 'Graduating an In-Development App to Released',
+        paragraphs: [
+          'Before flipping status from in_development to released in src/data/products.ts, verify all four prerequisites are live.',
+        ],
+        bullets: [
+          'Public repository exists under owner itsmecuya with at least one stable release (draft: false, prerelease: false).',
+          'Signed ARM64 .apk and .apk.sha256 assets are attached to the GitHub Release.',
+          'notify-developer-hub.yml and DEVELOPER_HUB_DISPATCH_TOKEN are configured in the app repository.',
+          'Lifecycle stage moves to stable, supportStatus to active, and per-product documentation is populated.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Developer Onboarding', to: '/onboarding' },
+      { label: 'Support Center', to: '/support' },
     ],
   },
   {

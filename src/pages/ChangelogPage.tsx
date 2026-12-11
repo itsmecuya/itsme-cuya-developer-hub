@@ -25,6 +25,7 @@ export function ChangelogPage() {
   const { products, changelogEntries, isSyncing, refreshReleases } = useReleases();
   const [selectedProductId, setSelectedProductId] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<'all' | ChangelogCategory>('all');
+  const [visibleCount, setVisibleCount] = useState(10);
 
   const entries = useMemo(
     () =>
@@ -34,6 +35,8 @@ export function ChangelogPage() {
       }),
     [changelogEntries, selectedProductId, selectedCategory]
   );
+
+  const visibleEntries = entries.slice(0, visibleCount);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -145,54 +148,66 @@ export function ChangelogPage() {
               )}
             </div>
           ) : (
-            <div className="divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
-              {entries.map((entry) => {
-                const product = findProductBySlugOrId(products, entry.productId);
-                const visibleCategories = ORDERED_SECTION_KEYS.filter((cat) => {
-                  if (selectedCategory !== 'all' && cat !== selectedCategory) return false;
-                  const list = entry.changes[cat];
-                  return Array.isArray(list) && list.length > 0;
-                });
+            <div>
+              <div className="divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+                {visibleEntries.map((entry) => {
+                  const product = findProductBySlugOrId(products, entry.productId);
+                  const visibleCategories = ORDERED_SECTION_KEYS.filter((cat) => {
+                    if (selectedCategory !== 'all' && cat !== selectedCategory) return false;
+                    const list = entry.changes[cat];
+                    return Array.isArray(list) && list.length > 0;
+                  });
 
-                return (
-                  <article key={entry.id} className="py-8">
-                    <div className="flex flex-wrap items-baseline justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="font-display text-xl font-bold text-[#F5F5F7]">
-                          {product?.name ?? entry.productId}
-                        </h2>
-                        <span className="font-mono text-sm font-medium text-[#C4B5FD] tabular-nums">
-                          v{entry.version}
-                        </span>
-                      </div>
-                      <time className="font-mono text-xs text-[#71717A] tabular-nums">
-                        {entry.date}
-                      </time>
-                    </div>
-
-                    {entry.summary && (
-                      <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[#D4D4D8]">
-                        {entry.summary}
-                      </p>
-                    )}
-
-                    <div className="mt-5 space-y-4">
-                      {visibleCategories.map((cat) => (
-                        <div key={cat}>
-                          <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#8B5CF6]">
-                            {cat}
-                          </h3>
-                          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[#A1A1AA]">
-                            {entry.changes[cat]?.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
+                  return (
+                    <article key={entry.id} className="py-8">
+                      <div className="flex flex-wrap items-baseline justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h2 className="font-display text-xl font-bold text-[#F5F5F7]">
+                            {product?.name ?? entry.productId}
+                          </h2>
+                          <span className="font-mono text-sm font-medium text-[#C4B5FD] tabular-nums">
+                            v{entry.version}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  </article>
-                );
-              })}
+                        <time className="font-mono text-xs text-[#71717A] tabular-nums">
+                          {entry.date}
+                        </time>
+                      </div>
+
+                      {entry.summary && (
+                        <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[#D4D4D8]">
+                          {entry.summary}
+                        </p>
+                      )}
+
+                      <div className="mt-5 space-y-4">
+                        {visibleCategories.map((cat) => (
+                          <div key={cat}>
+                            <h3 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#8B5CF6]">
+                              {cat}
+                            </h3>
+                            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[#A1A1AA]">
+                              {entry.changes[cat]?.map((item, idx) => (
+                                <li key={idx}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {entries.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 10)}
+                  className="mt-6 border border-[#272937] bg-[#13141C] px-4 py-2.5 text-xs font-medium text-[#C4B5FD] hover:border-[#3A3D52]"
+                >
+                  Show More Releases ({entries.length - visibleCount} remaining)
+                </button>
+              )}
             </div>
           )}
         </div>

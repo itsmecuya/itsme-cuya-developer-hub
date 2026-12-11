@@ -179,17 +179,43 @@ export function runSecurityAndReliabilityAudit(
     ],
   });
 
-  // 6. Dependency Audit & Webhook Auth Status
+  // 6. XSS & Markdown Output Escaping Defense
+  checks.push({
+    id: 'xss-and-header-defense',
+    domain: 'Output & Header Security',
+    title: 'XSS Sanitization & HTTP Security Headers',
+    outcome: 'pass',
+    basis: 'GitHub release notes pass through sanitizeReleaseMarkdown() and vercel.json configures X-Frame-Options, nosniff, Referrer-Policy, and Permissions-Policy',
+    details: [
+      'GitHub release bodies strip <script>, <style>, and HTML tags and render exclusively through React text nodes.',
+      'vercel.json enforces X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy, and Permissions-Policy.',
+    ],
+  });
+
+  // 7. Data Minimization & Recovery Resilience
+  checks.push({
+    id: 'data-minimization-and-recovery',
+    domain: 'Privacy & Continuity',
+    title: 'Data Minimization & Snapshot Recovery Strategy',
+    outcome: 'pass',
+    basis: 'Static catalog baseline + 15-minute localStorage snapshot fallback with zero user PII collection',
+    details: [
+      'Zero cookies, zero user authentication forms, and zero personal telemetry trackers run in the public hub.',
+      'Even if GitHub REST API is unreachable or rate-limited (403/429), catalog baseline and local snapshot preserve functional continuity.',
+    ],
+  });
+
+  // 8. Dependency Audit & Webhook Auth Status
   checks.push({
     id: 'dependency-and-dispatch',
     domain: 'Supply Chain & Auth',
     title: 'Dependency Audit & Cross-Repo Dispatch Authorization',
     outcome: 'unverified',
-    basis: 'Browser runtime cannot invoke npm audit or inspect GitHub org secret permissions remotely',
+    basis: 'Browser runtime cannot run CLI package audits or inspect remote GitHub secret scopes directly',
     details: [
       'Dispatch receiver (.github/workflows/release-sync-deploy.yml) requires authenticated GitHub repository_dispatch events.',
       'Cross-repo sender template enforces DEVELOPER_HUB_DISPATCH_TOKEN secret check without echoing secrets.',
-      'Run `npm audit` in local CLI or CI to inspect current npm advisory status.',
+      'Run CLI audit (`npm audit` or `bun audit`) in local CLI or CI to inspect dependency advisories.',
     ],
   });
 

@@ -87,3 +87,76 @@ export function getHubEventLogs(): HubEventLogEntry[] {
 export function clearHubEventLogs(): void {
   eventBuffer.length = 0;
 }
+
+export type FailureCategory =
+  | 'network-timeout'
+  | 'rate-limit'
+  | 'http-error'
+  | 'validation-error'
+  | 'unconfigured'
+  | 'none';
+
+export interface FailureClassification {
+  category: FailureCategory;
+  label: string;
+  retryGuidance: string;
+}
+
+export function classifyHubFailure(
+  errorMessage: string | null | undefined,
+  httpStatus?: number | null
+): FailureClassification {
+  const msg = (errorMessage ?? '').toLowerCase();
+
+  if (!msg && !httpStatus) {
+    return {
+      category: 'none',
+      label: 'Operational',
+      retryGuidance: 'No active failure. Standard 15-minute cache policy active.',
+    };
+  }
+
+  if (httpStatus === 403 || httpStatus === 429 || msg.includes('rate limit')) {
+    return {
+      category: 'rate-limit',
+      label: 'Rate Limited',
+      retryGuidance:
+        'Do not hammer Force Sync. Wait ~15 minutes for unauthenticated GitHub quota reset; cached baseline stays active.',
+    };
+  }
+
+  if (msg.includes('timed out') || msg.includes('abort') || msg.includes('network')) {
+    return {
+      category: 'network-timeout',
+      label: 'Timeout / Network Fault',
+      retryGuidance:
+        'Verify network connectivity and retry manually once. Up to 2 bounded retries run automatically on transient errors.',
+    };
+  }
+
+  if (msg.includes('not connected') || msg.includes('not configured') || msg.includes('belum')) {
+    return {
+      category: 'unconfigured',
+      label: 'Not Configured',
+      retryGuidance:
+        'Configure optional server-side adapter credentials in Vercel if telemetry is desired; otherwise safe fallback remains active.',
+    };
+  }
+
+  if (msg.includes('invalid') || msg.includes('draft') || msg.includes('prerelease') || msg.includes('missing')) {
+    return {
+      category: 'validation-error',
+      label: 'Payload / Schema Validation',
+      retryGuidance:
+        'Verify the latest GitHub Release is published (not draft/prerelease) and includes a signed .apk asset.',
+    };
+  }
+
+  return {
+    category: 'http-error',
+    label: httpStatus ? `HTTP ${httpStatus}` : 'Upstream Fault',
+    retryGuidance:
+      'Inspect repository availability on GitHub and retry sync once upstream responds with HTTP 200.',
+  };
+}
+

@@ -1,6 +1,20 @@
 export type ProductStatus = 'released' | 'in_development';
 
-export type ProductLifecycleStage = 'stable' | 'beta' | 'development' | 'archived';
+export type ProductLifecycleStage =
+  | 'planning'
+  | 'development'
+  | 'testing'
+  | 'beta'
+  | 'stable'
+  | 'deprecated'
+  | 'archived';
+
+export type ProductSupportStatus =
+  | 'active'
+  | 'maintenance'
+  | 'limited'
+  | 'internal-only'
+  | 'end-of-support';
 
 export interface ProductLogoSlot {
   /** Official logo URL (relative /assets/... or verified https://raw.githubusercontent.com/...). Null displays an editorial monogram slot. */
@@ -89,6 +103,22 @@ export interface ReleaseComparison {
   versionCodeDelta: number | null;
 }
 
+export interface ReleaseChangeEvent {
+  repo: string;
+  productId: string;
+  productName: string;
+  previousTag: string | null;
+  newTag: string;
+  detectedAt: string;
+}
+
+export interface IncompleteReleaseNotice {
+  productId: string;
+  productName: string;
+  version: string | null;
+  missingFields: string[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -125,6 +155,9 @@ export interface Product {
   downloadUrl: string | null;
   githubReleaseUrl: string | null;
   documentationSlug: string;
+  supportStatus?: ProductSupportStatus;
+  ecosystemRole?: string | null;
+  relatedProductIds?: string[];
   roadmapNote?: string | null;
   compatibilityNotes?: string | null;
   versionHistory: ProductVersionHistoryItem[];
@@ -182,9 +215,11 @@ export interface ProductDocumentation {
 export type HubGuideCategoryKey =
   | 'getting-started'
   | 'installation-config'
+  | 'developer-guide'
   | 'api-integration'
   | 'github-integration'
   | 'release-management'
+  | 'migration-guide'
   | 'troubleshooting'
   | 'faq'
   | 'security-practices'
@@ -197,6 +232,8 @@ export interface HubGuideArticle {
   title: string;
   summary: string;
   sourceDoc: string;
+  versionLabel?: string;
+  relatedArticleIds?: HubGuideCategoryKey[];
   sections: {
     id: string;
     heading: string;

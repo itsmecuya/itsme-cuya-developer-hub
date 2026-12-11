@@ -150,14 +150,17 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <Link to="/changelog" className="text-[#C4B5FD] hover:text-[#F5F5F7]">
+            <Link to="/onboarding" className="text-[#C4B5FD] hover:text-[#F5F5F7]">
+              Onboarding →
+            </Link>
+            <Link to="/integrations" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+              API &amp; Integrations →
+            </Link>
+            <Link to="/changelog" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
               Changelog →
             </Link>
-            <Link to="/command-center" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
-              Command Center →
-            </Link>
-            <Link to="/security" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
-              Security Center →
+            <Link to="/support" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+              Support →
             </Link>
           </div>
         </div>
@@ -324,10 +327,17 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
 
           <article className="lg:col-span-9">
             <div className="border-b border-[#1F212D] pb-6">
-              <p className="font-mono text-xs text-[#71717A]">
-                Developer Center <span aria-hidden="true">/</span>{' '}
-                <span className="text-[#A1A1AA]">{activeGuide.categoryLabel}</span>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-xs text-[#71717A]">
+                  Developer Center <span aria-hidden="true">/</span>{' '}
+                  <span className="text-[#A1A1AA]">{activeGuide.categoryLabel}</span>
+                </p>
+                {activeGuide.versionLabel && (
+                  <span className="font-mono text-[11px] text-[#C4B5FD]">
+                    {activeGuide.versionLabel}
+                  </span>
+                )}
+              </div>
               <h2 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#F5F5F7] sm:text-3xl">
                 {activeGuide.title}
               </h2>
@@ -392,18 +402,47 @@ export function DocumentationPage({ initialProductId }: DocumentationPageProps) 
               ))}
             </div>
 
-            {activeGuide.relatedRoutes && activeGuide.relatedRoutes.length > 0 && (
-              <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-[#1F212D] pt-6 text-xs">
-                <span className="font-mono text-[11px] uppercase text-[#71717A]">Related:</span>
-                {activeGuide.relatedRoutes.map((rel) => (
-                  <Link
-                    key={rel.to}
-                    to={rel.to}
-                    className="font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
-                  >
-                    {rel.label} →
-                  </Link>
-                ))}
+            {((activeGuide.relatedArticleIds && activeGuide.relatedArticleIds.length > 0) ||
+              (activeGuide.relatedRoutes && activeGuide.relatedRoutes.length > 0)) && (
+              <div className="mt-10 space-y-3 border-t border-[#1F212D] pt-6 text-xs">
+                {activeGuide.relatedArticleIds && activeGuide.relatedArticleIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-[11px] uppercase text-[#71717A]">
+                      Related Guides:
+                    </span>
+                    {activeGuide.relatedArticleIds.map((id) => {
+                      const target = hubGuideArticles.find((a) => a.categoryKey === id);
+                      if (!target) return null;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setActiveGuideKey(id)}
+                          className="border border-[#1F212D] bg-[#13141C] px-2.5 py-1 font-medium text-[#C4B5FD] hover:border-[#3A3D52] hover:text-[#F5F5F7]"
+                        >
+                          {target.categoryLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {activeGuide.relatedRoutes && activeGuide.relatedRoutes.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="font-mono text-[11px] uppercase text-[#71717A]">
+                      Hub Routes:
+                    </span>
+                    {activeGuide.relatedRoutes.map((rel) => (
+                      <Link
+                        key={rel.to}
+                        to={rel.to}
+                        className="font-medium text-[#C4B5FD] hover:text-[#F5F5F7]"
+                      >
+                        {rel.label} →
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </article>

@@ -1,5 +1,7 @@
 import type { Product } from '../types/hub';
+import { getProductLifecycleCounts } from './catalog';
 import type { ParsedReleaseSnapshot } from './githubReleases';
+import type { HubEventLogEntry } from './logger';
 
 export type AnalyticsPeriod = '7d' | '30d' | '90d' | 'all';
 
@@ -38,6 +40,13 @@ export interface AnalyticsSummary {
   releaseTimeline: ReleaseTimelineBucket[];
   totalReleasesInPeriod: number;
   averageApkSizeBytes: number | null;
+  lifecycleCounts: ReturnType<typeof getProductLifecycleCounts>;
+  integrationAdoption: {
+    linkedGitHubRepos: number;
+    totalProducts: number;
+    liveSyncedCount: number;
+  };
+  sessionIssueLogCount: number;
 }
 
 /**
@@ -77,10 +86,15 @@ export function buildAnalyticsSummary(
   products: Product[],
   historyByRepo: Record<string, ParsedReleaseSnapshot[]>,
   period: AnalyticsPeriod,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  eventLogs: HubEventLogEntry[] = []
 ): AnalyticsSummary {
   const cutoffMs = getPeriodCutoffMs(period, nowMs);
   const releasedProducts = products.filter((p) => p.status === 'released');
+  const lifecycleCounts = getProductLifecycleCounts(products);
+  const linkedGitHubRepos = products.filter((p) => Boolean(p.githubRepo)).length;
+  const liveSyncedCount = products.filter((p) => p.releaseSync?.source === 'github-live').length;
+  const sessionIssueLogCount = eventLogs.filter((l) => l.level !== 'info').length;
 
   const downloads: ProductDownloadMetric[] = releasedProducts.map((product) => {
     const repo = product.githubRepo ?? '';
@@ -210,5 +224,58 @@ export function buildAnalyticsSummary(
     releaseTimeline,
     totalReleasesInPeriod,
     averageApkSizeBytes,
+    lifecycleCounts,
+    integrationAdoption: {
+      linkedGitHubRepos,
+      totalProducts: products.length,
+      liveSyncedCount,
+    },
+    sessionIssueLogCount,
   };
+}
+
+export function exportAnalyticsReportJson(
+  summary: AnalyticsSummary,
+  freshnessState: 'live' | 'cached' | 'baseline'
+): string {
+  return JSON.stringify(
+    {
+      exportedAt: new Date().toISOString(),
+      freshnessState,
+      period: summary.period,
+      traffic: {
+        providerName: summary.traffic.providerName,
+        configured: summary.traffic.configured,
+        totalVisits: summary.traffic.totalVisits ?? 'Not Available',
+        uniqueVisitors: summary.traffic.uniqueVisitors ?? 'Not Available',
+      },
+      combinedGitHubDownloads: summary.combinedGitHubDownloads ?? 'Not Available',
+      totalReleasesInPeriod: summary.totalReleasesInPeriod,
+      lifecycleCounts: summary.lifecycleCounts,
+      integrationAdoption: summary.integrationAdoption,
+      sessionIssueLogCount: summary.sessionIssueLogCount,
+      downloadsByProduct: summary.downloads.map((d) => ({
+        ...d,
+        totalReleaseDownloads: d.totalReleaseDownloads ?? 'Not Available',
+      })),
+    },
+    null,
+    2
+  );
+}
+
+export function exportAnalyticsReportCsv(summary: AnalyticsSummary): string {
+  const headers = ['productId', 'productName', 'repo', 'latestVersion', 'trackedReleases', 'apkDownloads', 'source'];
+  const rows = summary.downloads.map((d) =>
+    [
+      d.productId,
+      `"${d.productName.replace(/"/g, '""')}"`,
+      d.repo,
+      d.latestVersion ?? 'Not Available',
+      String(d.releaseCountTracked),
+      d.totalReleaseDownloads !== null ? String(d.totalReleaseDownloads) : 'Not Available',
+      `"${d.sourceLabel.replace(/"/g, '""')}"`,
+    ].join(',')
+  );
+  return [headers.join(','), ...rows].join('\n');
 }

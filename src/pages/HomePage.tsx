@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Download, History, ShieldCheck, User } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Download, History, LifeBuoy, PlugZap, Rocket, ShieldCheck, User } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { FlagshipShowcase } from '../components/FlagshipShowcase';
 import { HeroEcosystemStage } from '../components/HeroEcosystemStage';
@@ -339,6 +339,36 @@ export function HomePage() {
                 <span className="flex items-center gap-3">
                   <History className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
                   <span>Centralized Changelog</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/integrations"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <PlugZap className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>API &amp; Integration Center</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/onboarding"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <Rocket className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>Developer Onboarding</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/support"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <LifeBuoy className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>Support &amp; Feedback Center</span>
                 </span>
                 <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
               </Link>

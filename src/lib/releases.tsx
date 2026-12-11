@@ -4,13 +4,17 @@ import { products as baselineProducts } from '../data/products';
 import type {
   ChangelogEntry,
   ExcludedReleaseTagInfo,
+  IncompleteReleaseNotice,
   Product,
+  ReleaseChangeEvent,
   WorkflowRunSummary,
 } from '../types/hub';
 import {
   applyReleaseHistoryToProduct,
   applyReleaseSnapshotToProduct,
   buildChangelogFromReleases,
+  detectReleaseChanges,
+  inspectReleaseCompleteness,
   type ParsedReleaseSnapshot,
   readIntelligenceCache,
   readReleaseCache,
@@ -24,9 +28,12 @@ interface ReleaseContextValue {
   changelogEntries: ChangelogEntry[];
   historyByRepo: Record<string, ParsedReleaseSnapshot[]>;
   excludedTagsByRepo: Record<string, ExcludedReleaseTagInfo[]>;
+  releaseChanges: ReleaseChangeEvent[];
+  incompleteReleases: IncompleteReleaseNotice[];
   workflowRuns: WorkflowRunSummary[];
   workflowStatusError: string | null;
   eventLogs: HubEventLogEntry[];
+  freshnessState: 'live' | 'cached' | 'baseline';
   isSyncing: boolean;
   lastSyncedAt: string | null;
   usedCache: boolean;
@@ -105,7 +112,11 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
   const [workflowStatusError, setWorkflowStatusError] = useState<string | null>(
     initial.workflowStatusError
   );
+  const [releaseChanges, setReleaseChanges] = useState<ReleaseChangeEvent[]>([]);
   const [eventLogs, setEventLogs] = useState<HubEventLogEntry[]>(() => getHubEventLogs());
+  const [freshnessState, setFreshnessState] = useState<'live' | 'cached' | 'baseline'>(
+    initial.usedCache ? 'cached' : 'baseline'
+  );
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(initial.syncedAt);
   const [usedCache, setUsedCache] = useState(initial.usedCache);
@@ -129,12 +140,26 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
       });
 
       setProducts(mergedProducts);
-      setSnapshots((prev) => ({ ...prev, ...result.snapshots }));
+      setSnapshots((prev) => {
+        const detected = detectReleaseChanges(baselineProducts, prev, result.snapshots);
+        if (detected.length > 0) {
+          setReleaseChanges((existing) => {
+            const seen = new Set(existing.map((e) => `${e.repo}:${e.newTag}`));
+            const fresh = detected.filter((e) => !seen.has(`${e.repo}:${e.newTag}`));
+            return fresh.length > 0 ? [...fresh, ...existing].slice(0, 20) : existing;
+          });
+        }
+        return { ...prev, ...result.snapshots };
+      });
       setHistoryByRepo(intel.historyByRepo);
       setExcludedTagsByRepo(intel.excludedTagsByRepo);
       setWorkflowRuns(intel.workflowRuns);
       setWorkflowStatusError(intel.workflowStatusError);
       setEventLogs(getHubEventLogs());
+
+      const hasLive = mergedProducts.some((p) => p.releaseSync?.source === 'github-live');
+      const hasCache = mergedProducts.some((p) => p.releaseSync?.source === 'github-cache');
+      setFreshnessState(hasLive ? 'live' : hasCache ? 'cached' : 'baseline');
 
       if (result.syncedAt) {
         setLastSyncedAt(result.syncedAt);
@@ -186,15 +211,26 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
     );
   }, [products, snapshots, historyByRepo]);
 
+  const incompleteReleases = useMemo(
+    () =>
+      products
+        .map((p) => inspectReleaseCompleteness(p))
+        .filter((n): n is IncompleteReleaseNotice => n !== null),
+    [products]
+  );
+
   const value = useMemo(
     () => ({
       products,
       changelogEntries,
       historyByRepo,
       excludedTagsByRepo,
+      releaseChanges,
+      incompleteReleases,
       workflowRuns,
       workflowStatusError,
       eventLogs,
+      freshnessState,
       isSyncing,
       lastSyncedAt,
       usedCache,
@@ -207,9 +243,12 @@ export function ReleaseDataProvider({ children }: { children: React.ReactNode })
       changelogEntries,
       historyByRepo,
       excludedTagsByRepo,
+      releaseChanges,
+      incompleteReleases,
       workflowRuns,
       workflowStatusError,
       eventLogs,
+      freshnessState,
       isSyncing,
       lastSyncedAt,
       usedCache,

@@ -18,7 +18,9 @@ import { Link } from '../lib/router';
 import type { ChangelogCategory, ProductScreenshot } from '../types/hub';
 import {
   canDownloadProduct,
+  detectMetadataReleaseConflicts,
   findProductBySlugOrId,
+  formatSupportStatusText,
   hasGitHubReleaseUrl,
   isValidHttpsUrl,
   isValidSha256Hex,
@@ -42,7 +44,7 @@ const ORDERED_CHANGE_CATEGORIES: ChangelogCategory[] = [
 ];
 
 export function ProductDetailPage({ slug }: ProductDetailPageProps) {
-  const { products, changelogEntries, excludedTagsByRepo } = useReleases();
+  const { products, changelogEntries, excludedTagsByRepo, incompleteReleases } = useReleases();
   const product = findProductBySlugOrId(products, slug);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [activeScreenshot, setActiveScreenshot] = useState<ProductScreenshot | null>(null);
@@ -96,9 +98,21 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
   const hasValidRepo = isValidHttpsUrl(product.repositoryUrl);
   const isReleased = product.status === 'released';
 
+  const supportStatusText = formatSupportStatusText(product);
+  const relatedProducts = (product.relatedProductIds ?? [])
+    .map((id) => findProductBySlugOrId(products, id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const incompleteNotice = incompleteReleases.find((n) => n.productId === product.id) ?? null;
+  const metadataConflicts = detectMetadataReleaseConflicts(product);
+
   const specRows: { label: string; value: string; mono?: boolean; href?: string | null }[] = [
     { label: 'Platform', value: product.platform },
     { label: 'Category', value: product.category },
+    { label: 'Support Track', value: supportStatusText },
+    {
+      label: 'Ecosystem Role',
+      value: product.ecosystemRole ?? 'Standalone studio product',
+    },
     {
       label: 'Latest Version',
       value: product.version ? `v${product.version}` : 'Not published',
@@ -369,6 +383,32 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 )}
               </figure>
             )}
+
+            {relatedProducts.length > 0 && (
+              <div className="border-t border-[#1F212D] pt-6">
+                <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                  Ecosystem Relationships &amp; Companion Products
+                </h3>
+                <p className="mt-1 text-xs text-[#71717A]">
+                  {product.ecosystemRole ?? 'Connected products in the ITSME CUYA suite.'}
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {relatedProducts.map((rel) => (
+                    <Link
+                      key={rel.id}
+                      to={`/products/${encodeURIComponent(rel.slug)}`}
+                      className="flex items-center justify-between border border-[#1F212D] bg-[#13141C] px-4 py-3 text-xs transition-colors hover:border-[#3A3D52]"
+                    >
+                      <div>
+                        <p className="font-display font-semibold text-[#F5F5F7]">{rel.name}</p>
+                        <p className="mt-0.5 text-[11px] text-[#71717A]">{rel.category}</p>
+                      </div>
+                      <StatusLabel status={rel.status} />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -546,6 +586,20 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                       {excludedTags.map((t) => `${t.tagName} (${t.kind})`).join(', ')}
                     </span>
                   </p>
+                )}
+
+                {(incompleteNotice || metadataConflicts.length > 0) && (
+                  <div className="border-t border-[#1F212D] pt-3 text-xs text-amber-300 space-y-1">
+                    {incompleteNotice && (
+                      <p>
+                        Release completeness notice: missing{' '}
+                        <span className="font-mono">{incompleteNotice.missingFields.join(', ')}</span>.
+                      </p>
+                    )}
+                    {metadataConflicts.map((warn, idx) => (
+                      <p key={idx}>Metadata check: {warn}</p>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

@@ -1,7 +1,9 @@
 import type {
   ExcludedReleaseTagInfo,
+  IncompleteReleaseNotice,
   Product,
   ProductLifecycleStage,
+  ReleaseChangeEvent,
   WorkflowRunSummary,
 } from '../types/hub';
 import {
@@ -13,6 +15,12 @@ import {
   isValidSha256Hex,
 } from './catalog';
 import type { ParsedReleaseSnapshot } from './githubReleases';
+import {
+  classifyHubFailure,
+  type FailureCategory,
+  type HubEventLogEntry,
+  redactSensitiveText,
+} from './logger';
 
 export type IntegrationHealthStatus = 'healthy' | 'issue' | 'unverified';
 
@@ -47,6 +55,9 @@ export interface IntegrationErrorSummaryItem {
   scope: string;
   message: string;
   source: 'sync' | 'workflow' | 'validation';
+  category: FailureCategory;
+  retryRecommended: boolean;
+  guidance: string;
 }
 
 export interface DeploymentAdapterStatus {
@@ -239,18 +250,28 @@ export function buildCommandCenterSnapshot(
   const errors: IntegrationErrorSummaryItem[] = [];
   for (const row of rows) {
     if (row.health === 'issue') {
+      const classified = classifyHubFailure(row.healthReason, row.product.releaseSync?.lastHttpStatus);
       errors.push({
         scope: row.product.name,
         message: row.healthReason,
         source: 'sync',
+        category: classified.category,
+        retryRecommended:
+          classified.category === 'network-timeout' || classified.category === 'http-error',
+        guidance: classified.retryGuidance,
       });
     }
   }
   if (workflowStatusError) {
+    const classified = classifyHubFailure(workflowStatusError);
     errors.push({
       scope: 'GitHub Actions Workflow',
       message: workflowStatusError,
       source: 'workflow',
+      category: classified.category,
+      retryRecommended:
+        classified.category === 'network-timeout' || classified.category === 'http-error',
+      guidance: classified.retryGuidance,
     });
   }
 
@@ -269,4 +290,43 @@ export function buildCommandCenterSnapshot(
     latestWorkflowRun,
     deployment: getDeploymentAdapterStatus(),
   };
+}
+
+export function formatFreshnessLabel(state: 'live' | 'cached' | 'baseline'): string {
+  switch (state) {
+    case 'live':
+      return 'Live Data (GitHub REST API)';
+    case 'cached':
+      return 'Cached Data (15-min Snapshot)';
+    default:
+      return 'Last Known Baseline (Verified Catalog)';
+  }
+}
+
+export function buildSanitizedDiagnosticReport(
+  snapshot: ReturnType<typeof buildCommandCenterSnapshot>,
+  eventLogs: HubEventLogEntry[],
+  releaseChanges: ReleaseChangeEvent[],
+  incompleteReleases: IncompleteReleaseNotice[],
+  freshnessState: 'live' | 'cached' | 'baseline'
+): string {
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    freshness: formatFreshnessLabel(freshnessState),
+    counts: snapshot.counts,
+    healthTotals: snapshot.healthTotals,
+    deployment: snapshot.deployment,
+    incompleteReleases,
+    releaseChanges,
+    errors: snapshot.errors.map((err) => ({
+      ...err,
+      message: redactSensitiveText(err.message),
+    })),
+    recentSanitizedLogs: eventLogs.slice(0, 30).map((entry) => ({
+      ...entry,
+      message: redactSensitiveText(entry.message),
+    })),
+  };
+
+  return JSON.stringify(payload, null, 2);
 }

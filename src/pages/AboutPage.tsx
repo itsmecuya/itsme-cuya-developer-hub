@@ -181,11 +181,14 @@ export function AboutPage() {
               New studio products follow the standardized 7-step onboarding workflow (catalog registration, schema validation, GitHub dispatch template <code className="font-mono text-[#F5F5F7]">notify-developer-hub.yml</code>, and Command Center verification).
             </p>
             <div className="flex flex-wrap gap-4 text-xs shrink-0">
-              <Link to="/docs" className="font-medium text-[#C4B5FD] hover:underline">
-                Contribution &amp; Onboarding Docs →
+              <Link to="/onboarding" className="font-medium text-[#C4B5FD] hover:underline">
+                Self-Service Onboarding →
               </Link>
-              <Link to="/command-center" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
-                Command Center →
+              <Link to="/docs" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+                Documentation →
+              </Link>
+              <Link to="/support" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+                Support →
               </Link>
             </div>
           </div>

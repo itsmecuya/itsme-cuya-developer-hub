@@ -2,12 +2,19 @@ import type {
   ChangelogChanges,
   ChangelogEntry,
   ExcludedReleaseTagInfo,
+  IncompleteReleaseNotice,
   Product,
   ProductVersionHistoryItem,
+  ReleaseChangeEvent,
   ReleaseComparison,
   WorkflowRunSummary,
 } from '../types/hub';
-import { isAllowedReleaseHostUrl, isValidGitHubRepoSlug, isValidHttpsUrl } from './catalog';
+import {
+  isAllowedReleaseHostUrl,
+  isValidGitHubRepoSlug,
+  isValidHttpsUrl,
+  isValidSha256Hex,
+} from './catalog';
 import { logHubEvent } from './logger';
 
 export const GITHUB_RELEASE_CACHE_KEY = 'itsme-cuya-github-releases-v2';
@@ -623,6 +630,77 @@ export function compareVersionHistoryItems(
     sizeDeltaBytes,
     versionCodeDelta,
   };
+}
+
+/**
+ * Inspects a released product for incomplete release metadata (missing checksum, checksumUrl,
+ * versionCode, releaseNotes, or APK size).
+ */
+export function inspectReleaseCompleteness(product: Product): IncompleteReleaseNotice | null {
+  if (product.status !== 'released') return null;
+
+  const missingFields: string[] = [];
+  if (!product.version) missingFields.push('version');
+  if (!product.versionCode) missingFields.push('versionCode');
+  if (!product.apkSize) missingFields.push('apkSize');
+  if (!product.sha256Checksum || !isValidSha256Hex(product.sha256Checksum)) {
+    missingFields.push('sha256Checksum');
+  }
+  if (!product.checksumUrl || !isAllowedReleaseHostUrl(product.checksumUrl)) {
+    missingFields.push('checksumUrl');
+  }
+  if (!product.releaseNotes) missingFields.push('releaseNotes');
+
+  if (missingFields.length === 0) return null;
+  return {
+    productId: product.id,
+    productName: product.name,
+    version: product.version,
+    missingFields,
+  };
+}
+
+/**
+ * Compares previous vs incoming snapshots idempotently to surface changed release tags
+ * without generating duplicate notices for identical versions.
+ */
+export function detectReleaseChanges(
+  products: Product[],
+  previousSnapshots: Record<string, ParsedReleaseSnapshot>,
+  nextSnapshots: Record<string, ParsedReleaseSnapshot>,
+  detectedAt: string = new Date().toISOString()
+): ReleaseChangeEvent[] {
+  const events: ReleaseChangeEvent[] = [];
+
+  for (const product of products) {
+    if (product.status !== 'released' || !product.githubRepo) continue;
+    const repo = product.githubRepo;
+    const nextSnap = nextSnapshots[repo];
+    if (!nextSnap) continue;
+    const prevSnap = previousSnapshots[repo];
+
+    if (prevSnap && prevSnap.tagName !== nextSnap.tagName) {
+      events.push({
+        repo,
+        productId: product.id,
+        productName: product.name,
+        previousTag: prevSnap.tagName,
+        newTag: nextSnap.tagName,
+        detectedAt,
+      });
+    } else if (!prevSnap && product.version && nextSnap.version !== product.version) {
+      events.push({
+        repo,
+        productId: product.id,
+        productName: product.name,
+        previousTag: `v${product.version}`,
+        newTag: nextSnap.tagName,
+        detectedAt,
+      });
+    }
+  }
+
+  return events;
 }
 
 /**

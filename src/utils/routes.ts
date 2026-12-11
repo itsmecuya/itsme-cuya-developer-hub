@@ -3,6 +3,9 @@ export type AppRoute =
   | { page: 'command-center' }
   | { page: 'analytics' }
   | { page: 'security' }
+  | { page: 'integrations' }
+  | { page: 'onboarding' }
+  | { page: 'support' }
   | { page: 'products' }
   | { page: 'product-detail'; slug: string }
   | { page: 'downloads'; requestedSlug?: string }
@@ -28,9 +31,15 @@ export const NAV_ITEMS: { label: string; path: string; page: AppRoute['page'] }[
   { label: 'About', path: '/about', page: 'about' },
 ];
 
-export const CONSOLE_TABS: { label: string; path: string; page: 'command-center' | 'analytics' | 'security' }[] = [
+export const CONSOLE_TABS: {
+  label: string;
+  path: string;
+  page: 'command-center' | 'analytics' | 'security' | 'integrations' | 'onboarding';
+}[] = [
   { label: 'Command Center', path: '/command-center', page: 'command-center' },
   { label: 'Product Analytics', path: '/analytics', page: 'analytics' },
+  { label: 'API & Integrations', path: '/integrations', page: 'integrations' },
+  { label: 'Onboarding', path: '/onboarding', page: 'onboarding' },
   { label: 'Security & Reliability', path: '/security', page: 'security' },
 ];
 
@@ -56,6 +65,15 @@ export function parseRoute(pathname: string): AppRoute {
   }
   if (path === '/security') {
     return { page: 'security' };
+  }
+  if (path === '/integrations') {
+    return { page: 'integrations' };
+  }
+  if (path === '/onboarding') {
+    return { page: 'onboarding' };
+  }
+  if (path === '/support') {
+    return { page: 'support' };
   }
   if (path === '/products') {
     return { page: 'products' };
@@ -134,6 +152,24 @@ export function getRouteMeta(route: AppRoute, productName?: string): RouteMeta {
         title: 'Security & Reliability Center — ITSME CUYA',
         description:
           'Live catalog invariant verification, URL allowlist checks, SHA-256 format inspection, secret boundary audit, and dispatch validator.',
+      };
+    case 'integrations':
+      return {
+        title: 'API & Integration Center — ITSME CUYA',
+        description:
+          'Authoritative endpoint catalog, live GitHub & Vercel adapter status registry, and cross-repository dispatch schema.',
+      };
+    case 'onboarding':
+      return {
+        title: 'Developer Onboarding & Readiness — ITSME CUYA',
+        description:
+          '5-step repository integration workflow, automated catalog readiness checks, and registration snippet generator.',
+      };
+    case 'support':
+      return {
+        title: 'Support & Feedback Center — ITSME CUYA',
+        description:
+          'Official GitHub Issue trackers, structured bug report builder, and maintainer channels for ITSME CUYA applications.',
       };
     case 'products':
       return {

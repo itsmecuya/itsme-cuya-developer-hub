@@ -292,6 +292,17 @@ export function validateProductCatalog(catalog: Product[]): string[] {
     if (product.status === 'released' && product.githubRepo && !product.repositoryUrl) {
       issues.push(`Released product "${label}" with githubRepo must also define repositoryUrl.`);
     }
+
+    if (product.relatedProductIds && product.relatedProductIds.length > 0) {
+      const knownIds = new Set(catalog.map((c) => c.id));
+      for (const relId of product.relatedProductIds) {
+        if (relId === product.id) {
+          issues.push(`Product "${label}" cannot reference itself in relatedProductIds.`);
+        } else if (catalog.length > 1 && !knownIds.has(relId)) {
+          issues.push(`Product "${label}" references unknown relatedProductId "${relId}".`);
+        }
+      }
+    }
   }
 
   return issues;
@@ -329,31 +340,88 @@ export function getProductLifecycleStage(product: Product): ProductLifecycleStag
 
 export function getProductLifecycleCounts(catalog: Product[]): {
   total: number;
-  stable: number;
-  beta: number;
+  planning: number;
   development: number;
+  testing: number;
+  beta: number;
+  stable: number;
+  deprecated: number;
   archived: number;
 } {
-  let stable = 0;
-  let beta = 0;
+  let planning = 0;
   let development = 0;
+  let testing = 0;
+  let beta = 0;
+  let stable = 0;
+  let deprecated = 0;
   let archived = 0;
 
   for (const product of catalog) {
     const stage = getProductLifecycleStage(product);
-    if (stage === 'stable') stable += 1;
+    if (stage === 'planning') planning += 1;
+    else if (stage === 'testing') testing += 1;
     else if (stage === 'beta') beta += 1;
+    else if (stage === 'stable') stable += 1;
+    else if (stage === 'deprecated') deprecated += 1;
     else if (stage === 'archived') archived += 1;
     else development += 1;
   }
 
   return {
     total: catalog.length,
-    stable,
-    beta,
+    planning,
     development,
+    testing,
+    beta,
+    stable,
+    deprecated,
     archived,
   };
+}
+
+export function formatSupportStatusText(product: Product): string {
+  const status =
+    product.supportStatus ??
+    (product.status === 'released' ? 'active' : 'internal-only');
+  switch (status) {
+    case 'active':
+      return 'Active Support';
+    case 'maintenance':
+      return 'Security & Maintenance';
+    case 'limited':
+      return 'Limited Support';
+    case 'end-of-support':
+      return 'End of Support';
+    default:
+      return 'Internal Only (Pre-Release)';
+  }
+}
+
+export function detectMetadataReleaseConflicts(product: Product): string[] {
+  const warnings: string[] = [];
+  if (product.status === 'in_development') {
+    if (product.version) {
+      warnings.push('In-development entry should not publish a public version string.');
+    }
+    return warnings;
+  }
+
+  if (product.githubRepo && product.repositoryUrl) {
+    const expectedRepoUrl = `https://github.com/${product.githubRepo}`;
+    if (product.repositoryUrl.toLowerCase() !== expectedRepoUrl.toLowerCase()) {
+      warnings.push(`repositoryUrl (${product.repositoryUrl}) differs from githubRepo (${expectedRepoUrl}).`);
+    }
+  }
+  if (product.downloadUrl && product.githubRepo) {
+    const repoFragment = `/${product.githubRepo.toLowerCase()}/`;
+    if (!product.downloadUrl.toLowerCase().includes(repoFragment) && !product.downloadUrl.toLowerCase().includes('githubusercontent.com')) {
+      warnings.push('APK downloadUrl host does not match registered githubRepo.');
+    }
+  }
+  if (product.version && product.githubReleaseUrl && !product.githubReleaseUrl.includes(product.version)) {
+    warnings.push(`githubReleaseUrl tag does not reference current version v${product.version}.`);
+  }
+  return warnings;
 }
 
 export function getProductCategories(catalog: Product[]): string[] {

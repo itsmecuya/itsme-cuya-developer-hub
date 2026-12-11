@@ -38,7 +38,7 @@ jobs:
         run: npm run lint
 
       - name: Run unit tests
-        run: npx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts src/utils/phase2Upgrade.test.ts
+        run: npx --yes tsx --test src/utils/catalog.test.ts src/utils/routes.test.ts src/utils/githubReleases.test.ts src/utils/phase2Upgrade.test.ts src/utils/ultimateUpgrade.test.ts
 
       - name: Build production bundle
         run: npm run build
