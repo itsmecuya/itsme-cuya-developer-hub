@@ -11,6 +11,7 @@ import {
   getInDevelopmentProducts,
   getReleasedProducts,
   hasGitHubReleaseUrl,
+  isValidSha256Hex,
   resolveDownloadRequest,
 } from '../utils/catalog';
 import { buildDocsPath, buildProductPath } from '../utils/routes';
@@ -20,12 +21,24 @@ interface DownloadsPageProps {
 }
 
 export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
-  const { products, isSyncing, lastSyncedAt, rateLimited, errorCount, refreshReleases } =
-    useReleases();
+  const {
+    products,
+    excludedTagsByRepo,
+    isSyncing,
+    lastSyncedAt,
+    rateLimited,
+    errorCount,
+    refreshReleases,
+  } = useReleases();
   const { search } = useRouter();
   const releasedProducts = getReleasedProducts(products);
   const inDevProducts = getInDevelopmentProducts(products);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const excludedReleaseTagCount = useMemo(
+    () =>
+      Object.values(excludedTagsByRepo).reduce((sum, list) => sum + list.length, 0),
+    [excludedTagsByRepo]
+  );
 
   const targetSlug = useMemo(() => {
     if (requestedSlug) return requestedSlug;
@@ -246,7 +259,12 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
                     {product.sha256Checksum && (
                       <div className="mt-5 border-t border-[#1F212D] pt-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-mono text-[11px] text-[#71717A]">SHA-256 Checksum</p>
+                          <p className="font-mono text-[11px] text-[#71717A]">
+                            SHA-256 Checksum ·{' '}
+                            {isValidSha256Hex(product.sha256Checksum)
+                              ? 'Valid 64-hex format (verify local file after download)'
+                              : 'Format unverified'}
+                          </p>
                           {product.checksumUrl && (
                             <a
                               href={product.checksumUrl}
@@ -326,8 +344,16 @@ export function DownloadsPage({ requestedSlug }: DownloadsPageProps) {
               <span className="text-[#F5F5F7]">
                 {inDevProducts.map((p) => p.name).join(', ')}
               </span>
-              .
+              .{excludedReleaseTagCount > 0 && ` Additionally, ${excludedReleaseTagCount} draft or prerelease tag(s) detected via GitHub API remain excluded from public distribution.`}
             </p>
+            <div className="mt-3 flex flex-wrap gap-5 text-xs">
+              <Link to="/command-center" className="text-[#C4B5FD] hover:underline">
+                View Release Sync Health in Command Center →
+              </Link>
+              <Link to="/security" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+                Inspect URL &amp; SHA-256 Policy →
+              </Link>
+            </div>
           </div>
         </div>
       </section>

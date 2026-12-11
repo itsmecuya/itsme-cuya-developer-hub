@@ -1,5 +1,7 @@
 export type ProductStatus = 'released' | 'in_development';
 
+export type ProductLifecycleStage = 'stable' | 'beta' | 'development' | 'archived';
+
 export interface ProductLogoSlot {
   /** Official logo URL (relative /assets/... or verified https://raw.githubusercontent.com/...). Null displays an editorial monogram slot. */
   assetUrl: string | null;
@@ -31,23 +33,60 @@ export interface ProductArchitectureAsset {
   caption?: string;
 }
 
+export interface WorkflowRunSummary {
+  repo: string;
+  workflowName: string;
+  status: string;
+  conclusion: string | null;
+  htmlUrl: string;
+  updatedAt: string;
+  branch: string | null;
+}
+
 export interface ProductReleaseSyncState {
   source: 'baseline' | 'github-live' | 'github-cache';
   syncedAt: string | null;
   stale?: boolean;
   rateLimited?: boolean;
   errorMessage?: string | null;
+  attempts?: number;
+  lastHttpStatus?: number | null;
 }
 
 export interface ProductVersionHistoryItem {
   version: string;
+  tagName?: string;
   versionCode?: number;
   releaseDate: string;
   summary: string;
   architecture?: string;
   apkSize?: string;
+  apkSizeBytes?: number;
+  sha256Checksum?: string | null;
+  checksumUrl?: string | null;
+  downloadCount?: number | null;
   downloadUrl?: string | null;
   githubReleaseUrl?: string | null;
+  releaseChannel?: 'stable' | 'prerelease' | 'draft';
+}
+
+export interface ExcludedReleaseTagInfo {
+  repo: string;
+  tagName: string;
+  kind: 'draft' | 'prerelease';
+  publishedAt: string | null;
+  htmlUrl: string | null;
+}
+
+export interface ReleaseComparison {
+  latestVersion: string;
+  previousVersion: string;
+  latestDate: string | null;
+  previousDate: string | null;
+  latestApkSizeBytes: number | null;
+  previousApkSizeBytes: number | null;
+  sizeDeltaBytes: number | null;
+  versionCodeDelta: number | null;
 }
 
 export interface Product {
@@ -57,6 +96,7 @@ export interface Product {
   tagline: string;
   description: string;
   status: ProductStatus;
+  lifecycleStage?: ProductLifecycleStage;
   platform: string;
   category: string;
   featured?: boolean;
@@ -85,6 +125,8 @@ export interface Product {
   downloadUrl: string | null;
   githubReleaseUrl: string | null;
   documentationSlug: string;
+  roadmapNote?: string | null;
+  compatibilityNotes?: string | null;
   versionHistory: ProductVersionHistoryItem[];
   releaseSync?: ProductReleaseSyncState;
 }
@@ -135,6 +177,37 @@ export interface ProductDocumentation {
   productName: string;
   lastReviewed: string | null;
   sections: DocSection[];
+}
+
+export type HubGuideCategoryKey =
+  | 'getting-started'
+  | 'installation-config'
+  | 'api-integration'
+  | 'github-integration'
+  | 'release-management'
+  | 'troubleshooting'
+  | 'faq'
+  | 'security-practices'
+  | 'contribution-guide';
+
+export interface HubGuideArticle {
+  id: string;
+  categoryKey: HubGuideCategoryKey;
+  categoryLabel: string;
+  title: string;
+  summary: string;
+  sourceDoc: string;
+  sections: {
+    id: string;
+    heading: string;
+    paragraphs: string[];
+    bullets?: string[];
+    codeSnippet?: {
+      label: string;
+      code: string;
+    };
+  }[];
+  relatedRoutes?: { label: string; to: string }[];
 }
 
 export type UpdateCategory =

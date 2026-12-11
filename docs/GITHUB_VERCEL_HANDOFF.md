@@ -36,8 +36,8 @@ The workflow file `.github/workflows/release-sync-deploy.yml` is preconfigured w
    - In GitHub `itsmecuya/itsme-cuya-developer-hub` -> **Settings** -> **Secrets and variables** -> **Actions**.
    - Add a New repository secret named **`VERCEL_DEPLOY_HOOK_URL`** with the Vercel Deploy Hook URL.
 3. **Optional — Auto-Trigger From `CUYARA-Core` & `CUYARA-Lite` Releases**:
-   - Create a fine-grained GitHub Personal Access Token (`HUB_DISPATCH_TOKEN`) scoped to `itsmecuya/itsme-cuya-developer-hub` (`Contents: Read and write` or repository dispatch permission) and save it as a secret in `CUYARA-Core` and `CUYARA-Lite`.
-   - Add a `release: types: [published]` workflow step in each Android repo posting `{"event_type":"product-release-published"}` to `https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches`.
+   - Create a fine-grained GitHub Personal Access Token (`DEVELOPER_HUB_DISPATCH_TOKEN`) scoped to `itsmecuya/itsme-cuya-developer-hub` (`Contents: Read and write` or repository dispatch permission) and save it as a secret in `CUYARA-Core` and `CUYARA-Lite`.
+   - Add a `release: types: [published]` workflow step from `templates/github-workflows/notify-developer-hub.yml` in each Android repo posting `{"event_type":"product-release-published"}` to `https://api.github.com/repos/itsmecuya/itsme-cuya-developer-hub/dispatches`.
    - Note: Even without cross-repo dispatch, client browsers sync live GitHub Releases automatically within the 15-minute cache window, and the hub workflow also runs a daily `schedule` + `workflow_dispatch` trigger.
 
 ---

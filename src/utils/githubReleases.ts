@@ -1,14 +1,20 @@
 import type {
   ChangelogChanges,
   ChangelogEntry,
+  ExcludedReleaseTagInfo,
   Product,
   ProductVersionHistoryItem,
+  ReleaseComparison,
+  WorkflowRunSummary,
 } from '../types/hub';
-import { isValidGitHubRepoSlug, isValidHttpsUrl } from './catalog';
+import { isAllowedReleaseHostUrl, isValidGitHubRepoSlug, isValidHttpsUrl } from './catalog';
+import { logHubEvent } from './logger';
 
 export const GITHUB_RELEASE_CACHE_KEY = 'itsme-cuya-github-releases-v2';
+export const GITHUB_INTELLIGENCE_CACHE_KEY = 'itsme-cuya-github-intelligence-v1';
 export const GITHUB_RELEASE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const GITHUB_API_TIMEOUT_MS = 6000;
+export const GITHUB_MAX_TRANSIENT_RETRIES = 2;
 export const HUB_DISPATCH_TARGET_REPO = 'itsmecuya/itsme-cuya-developer-hub';
 export const HUB_DISPATCH_EVENT_TYPE = 'product-release-published';
 
@@ -27,6 +33,7 @@ export interface ReleaseDispatchPayload {
 export interface GitHubReleaseAsset {
   name: string;
   size: number;
+  download_count?: number;
   digest?: string | null;
   browser_download_url: string;
   content_type?: string | null;
@@ -56,6 +63,7 @@ export interface ParsedReleaseSnapshot {
   apkDownloadUrl: string;
   apkSizeBytes: number;
   apkSizeFormatted: string;
+  apkDownloadCount: number | null;
   sha256Checksum: string | null;
   checksumUrl: string | null;
   summary: string;
@@ -74,6 +82,19 @@ interface CachedRepoRecord {
 
 type ReleaseCacheStore = Record<string, CachedRepoRecord>;
 
+export interface ReleaseIntelligenceSnapshot {
+  historyByRepo: Record<string, ParsedReleaseSnapshot[]>;
+  excludedTagsByRepo: Record<string, ExcludedReleaseTagInfo[]>;
+  workflowRuns: WorkflowRunSummary[];
+  workflowStatusError: string | null;
+  fetchedAt: string;
+}
+
+interface CachedIntelligenceRecord {
+  data: ReleaseIntelligenceSnapshot;
+  cachedAtMs: number;
+}
+
 const ALLOWED_APK_CONTENT_TYPES = new Set([
   'application/vnd.android.package-archive',
   'application/octet-stream',
@@ -90,6 +111,19 @@ export function formatByteSize(bytes: number): string {
   }
   const kib = bytes / 1024;
   return `${Math.max(1, Math.round(kib))} KB`;
+}
+
+export function formatSignedByteDelta(deltaBytes: number): string {
+  if (!Number.isFinite(deltaBytes) || deltaBytes === 0) return '0 B (no change)';
+  const sign = deltaBytes > 0 ? '+' : '-';
+  const abs = Math.abs(deltaBytes);
+  if (abs >= 1024 * 1024) {
+    return `${sign}${(abs / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  if (abs >= 1024) {
+    return `${sign}${Math.round(abs / 1024)} KB`;
+  }
+  return `${sign}${abs} B`;
 }
 
 /**
@@ -407,6 +441,13 @@ export function validateAndParseGitHubRelease(
   const publishedDate = formatIsoDateOnly(payload.published_at);
   const { summary, changes } = parseReleaseNotesBody(payload.body);
 
+  const apkDownloadCount =
+    typeof apkAsset.download_count === 'number' &&
+    Number.isFinite(apkAsset.download_count) &&
+    apkAsset.download_count >= 0
+      ? Math.round(apkAsset.download_count)
+      : null;
+
   return {
     valid: true,
     snapshot: {
@@ -422,6 +463,7 @@ export function validateAndParseGitHubRelease(
       apkDownloadUrl: apkAsset.browser_download_url.trim(),
       apkSizeBytes: apkAsset.size,
       apkSizeFormatted: formatByteSize(apkAsset.size),
+      apkDownloadCount,
       sha256Checksum,
       checksumUrl: checksumAsset ? checksumAsset.browser_download_url.trim() : null,
       summary,
@@ -439,7 +481,13 @@ export function applyReleaseSnapshotToProduct(
   product: Product,
   snapshot: ParsedReleaseSnapshot,
   syncSource: 'github-live' | 'github-cache',
-  options?: { stale?: boolean; rateLimited?: boolean; errorMessage?: string | null }
+  options?: {
+    stale?: boolean;
+    rateLimited?: boolean;
+    errorMessage?: string | null;
+    attempts?: number;
+    lastHttpStatus?: number | null;
+  }
 ): Product {
   if (product.status !== 'released') {
     return product;
@@ -454,13 +502,19 @@ export function applyReleaseSnapshotToProduct(
 
   const historyItem: ProductVersionHistoryItem = {
     version: snapshot.version,
+    tagName: snapshot.tagName,
     versionCode: nextVersionCode ?? undefined,
     releaseDate: snapshot.publishedDate ?? product.releaseDate ?? 'Published',
     summary: snapshot.summary,
     architecture: product.architecture ?? undefined,
     apkSize: snapshot.apkSizeFormatted,
+    apkSizeBytes: snapshot.apkSizeBytes,
+    sha256Checksum: snapshot.sha256Checksum ?? product.sha256Checksum,
+    checksumUrl: snapshot.checksumUrl ?? product.checksumUrl ?? null,
+    downloadCount: snapshot.apkDownloadCount,
     downloadUrl: snapshot.apkDownloadUrl,
     githubReleaseUrl: snapshot.htmlUrl,
+    releaseChannel: 'stable',
   };
 
   const mergedHistory = [
@@ -495,7 +549,79 @@ export function applyReleaseSnapshotToProduct(
       stale: Boolean(options?.stale),
       rateLimited: Boolean(options?.rateLimited),
       errorMessage: options?.errorMessage ?? null,
+      attempts: options?.attempts,
+      lastHttpStatus: options?.lastHttpStatus ?? null,
     },
+  };
+}
+
+/**
+ * Merges multi-release history snapshots into a Released Product without duplicating versions
+ * or ever elevating an In-Development product.
+ */
+export function applyReleaseHistoryToProduct(
+  product: Product,
+  historySnapshots: ParsedReleaseSnapshot[]
+): Product {
+  if (product.status !== 'released' || historySnapshots.length === 0) {
+    return product;
+  }
+
+  const mapped: ProductVersionHistoryItem[] = historySnapshots.map((snap) => ({
+    version: snap.version,
+    tagName: snap.tagName,
+    versionCode: snap.versionCode ?? undefined,
+    releaseDate: snap.publishedDate ?? 'Published',
+    summary: snap.summary,
+    architecture: product.architecture ?? undefined,
+    apkSize: snap.apkSizeFormatted,
+    apkSizeBytes: snap.apkSizeBytes,
+    sha256Checksum: snap.sha256Checksum,
+    checksumUrl: snap.checksumUrl,
+    downloadCount: snap.apkDownloadCount,
+    downloadUrl: snap.apkDownloadUrl,
+    githubReleaseUrl: snap.htmlUrl,
+    releaseChannel: 'stable',
+  }));
+
+  const seenVersions = new Set(mapped.map((item) => item.version));
+  const mergedHistory = [
+    ...mapped,
+    ...product.versionHistory.filter((item) => !seenVersions.has(item.version)),
+  ].sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+
+  return {
+    ...product,
+    versionHistory: mergedHistory,
+  };
+}
+
+export function compareVersionHistoryItems(
+  history: ProductVersionHistoryItem[]
+): ReleaseComparison | null {
+  if (history.length < 2) return null;
+  const latest = history[0];
+  const previous = history[1];
+
+  const latestBytes = typeof latest.apkSizeBytes === 'number' ? latest.apkSizeBytes : null;
+  const prevBytes = typeof previous.apkSizeBytes === 'number' ? previous.apkSizeBytes : null;
+  const sizeDeltaBytes =
+    latestBytes !== null && prevBytes !== null ? latestBytes - prevBytes : null;
+
+  const latestCode = typeof latest.versionCode === 'number' ? latest.versionCode : null;
+  const prevCode = typeof previous.versionCode === 'number' ? previous.versionCode : null;
+  const versionCodeDelta =
+    latestCode !== null && prevCode !== null ? latestCode - prevCode : null;
+
+  return {
+    latestVersion: latest.version,
+    previousVersion: previous.version,
+    latestDate: latest.releaseDate ?? null,
+    previousDate: previous.releaseDate ?? null,
+    latestApkSizeBytes: latestBytes,
+    previousApkSizeBytes: prevBytes,
+    sizeDeltaBytes,
+    versionCodeDelta,
   };
 }
 
@@ -570,6 +696,112 @@ export function resetInFlightSyncForTests(): void {
   inFlightSyncPromise = null;
 }
 
+function isTransientHttpStatus(status: number): boolean {
+  return status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+async function sleepMs(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function fetchGitHubJsonWithRetry<T>(
+  endpoint: string,
+  options?: {
+    fetchFn?: typeof fetch;
+    timeoutMs?: number;
+    maxTransientRetries?: number;
+    baseBackoffMs?: number;
+  }
+): Promise<{
+  ok: boolean;
+  data?: T;
+  status: number | null;
+  attempts: number;
+  rateLimited?: boolean;
+  error?: string;
+}> {
+  const fetchFn = options?.fetchFn ?? fetch;
+  const timeoutMs = options?.timeoutMs ?? GITHUB_API_TIMEOUT_MS;
+  const maxRetries = options?.maxTransientRetries ?? GITHUB_MAX_TRANSIENT_RETRIES;
+  const baseBackoffMs = options?.baseBackoffMs ?? 300;
+
+  let attempts = 0;
+  let lastStatus: number | null = null;
+  let lastError = 'Unknown network failure';
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    attempts += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const res = await fetchFn(endpoint, {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: controller.signal,
+      });
+      lastStatus = res.status;
+
+      if (res.status === 403 || res.status === 429) {
+        return {
+          ok: false,
+          status: res.status,
+          attempts,
+          rateLimited: true,
+          error: `GitHub API rate limit (${res.status})`,
+        };
+      }
+
+      if (!res.ok) {
+        lastError = `GitHub API returned HTTP ${res.status}`;
+        if (isTransientHttpStatus(res.status) && attempt < maxRetries) {
+          await sleepMs(baseBackoffMs * Math.pow(2, attempt));
+          continue;
+        }
+        return {
+          ok: false,
+          status: res.status,
+          attempts,
+          error: lastError,
+        };
+      }
+
+      const json = (await res.json()) as T;
+      return {
+        ok: true,
+        data: json,
+        status: res.status,
+        attempts,
+      };
+    } catch (err) {
+      lastError =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'GitHub API request timed out'
+          : err instanceof Error
+            ? err.message
+            : 'Network error fetching GitHub release';
+      if (attempt < maxRetries) {
+        await sleepMs(baseBackoffMs * Math.pow(2, attempt));
+        continue;
+      }
+      return {
+        ok: false,
+        status: lastStatus,
+        attempts,
+        error: lastError,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    ok: false,
+    status: lastStatus,
+    attempts,
+    error: lastError,
+  };
+}
+
 export async function fetchLatestReleaseFromGitHub(
   repo: string,
   fetchFn: typeof fetch = fetch,
@@ -578,51 +810,56 @@ export async function fetchLatestReleaseFromGitHub(
   ok: boolean;
   snapshot?: ParsedReleaseSnapshot;
   rateLimited?: boolean;
+  attempts?: number;
+  lastHttpStatus?: number | null;
   error?: string;
 }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const endpoint = `https://api.github.com/repos/${repo}/releases/latest`;
-    const res = await fetchFn(endpoint, {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
-    });
-
-    if (res.status === 403 || res.status === 429) {
-      return {
-        ok: false,
-        rateLimited: true,
-        error: `GitHub API rate limit (${res.status})`,
-      };
-    }
-
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: `GitHub API returned HTTP ${res.status}`,
-      };
-    }
-
-    const json = (await res.json()) as GitHubReleasePayload;
-    const validated = validateAndParseGitHubRelease(repo, json);
-    if (validated.valid === false) {
-      return { ok: false, error: validated.reason };
-    }
-
-    return { ok: true, snapshot: validated.snapshot };
-  } catch (err) {
-    const message =
-      err instanceof Error && err.name === 'AbortError'
-        ? 'GitHub API request timed out'
-        : err instanceof Error
-          ? err.message
-          : 'Network error fetching GitHub release';
-    return { ok: false, error: message };
-  } finally {
-    clearTimeout(timer);
+  if (!isValidGitHubRepoSlug(repo)) {
+    return { ok: false, error: `Invalid GitHub repository slug "${repo}".` };
   }
+
+  const endpoint = `https://api.github.com/repos/${repo}/releases/latest`;
+  const response = await fetchGitHubJsonWithRetry<GitHubReleasePayload>(endpoint, {
+    fetchFn,
+    timeoutMs,
+    maxTransientRetries: GITHUB_MAX_TRANSIENT_RETRIES,
+  });
+
+  if (!response.ok || !response.data) {
+    return {
+      ok: false,
+      rateLimited: response.rateLimited,
+      attempts: response.attempts,
+      lastHttpStatus: response.status,
+      error: response.error ?? 'Failed to fetch GitHub release.',
+    };
+  }
+
+  const validated = validateAndParseGitHubRelease(repo, response.data);
+  if (validated.valid === false) {
+    return {
+      ok: false,
+      attempts: response.attempts,
+      lastHttpStatus: response.status,
+      error: validated.reason,
+    };
+  }
+
+  if (!isAllowedReleaseHostUrl(validated.snapshot.apkDownloadUrl)) {
+    return {
+      ok: false,
+      attempts: response.attempts,
+      lastHttpStatus: response.status,
+      error: 'Release APK download URL host is outside official GitHub release domains.',
+    };
+  }
+
+  return {
+    ok: true,
+    snapshot: validated.snapshot,
+    attempts: response.attempts,
+    lastHttpStatus: response.status,
+  };
 }
 
 /**
@@ -654,6 +891,7 @@ export async function syncProductReleases(
     const snapshots: Record<string, ParsedReleaseSnapshot> = {};
     const sourceByRepo: Record<string, 'github-live' | 'github-cache'> = {};
     const errorByRepo: Record<string, string> = {};
+    const metaByRepo: Record<string, { attempts?: number; lastHttpStatus?: number | null }> = {};
 
     let usedCache = false;
     let rateLimited = false;
@@ -677,6 +915,11 @@ export async function syncProductReleases(
         }
 
         const result = await fetchLatestReleaseFromGitHub(repo, fetchFn);
+        metaByRepo[repo] = {
+          attempts: result.attempts,
+          lastHttpStatus: result.lastHttpStatus ?? null,
+        };
+
         if (result.ok && result.snapshot) {
           snapshots[repo] = result.snapshot;
           sourceByRepo[repo] = 'github-live';
@@ -684,6 +927,13 @@ export async function syncProductReleases(
             snapshot: result.snapshot,
             cachedAtMs: nowMs,
           };
+          logHubEvent(
+            'info',
+            'release-sync',
+            `Synced ${repo} @ ${result.snapshot.tagName} (${result.snapshot.apkSizeFormatted})`,
+            `sync-ok:${repo}:${result.snapshot.tagName}`,
+            nowMs
+          );
           return;
         }
 
@@ -693,6 +943,13 @@ export async function syncProductReleases(
         }
         if (result.error) {
           errorByRepo[repo] = result.error;
+          logHubEvent(
+            result.rateLimited ? 'warn' : 'error',
+            'release-sync',
+            `${repo}: ${result.error}`,
+            `sync-err:${repo}:${result.error}`,
+            nowMs
+          );
         }
         if (cached?.snapshot) {
           snapshots[repo] = cached.snapshot;
@@ -710,6 +967,7 @@ export async function syncProductReleases(
       }
       const snap = snapshots[product.githubRepo];
       const repoError = errorByRepo[product.githubRepo] ?? null;
+      const meta = metaByRepo[product.githubRepo];
       if (!snap) {
         return {
           ...product,
@@ -719,6 +977,8 @@ export async function syncProductReleases(
             stale: Boolean(repoError),
             rateLimited,
             errorMessage: repoError ?? null,
+            attempts: meta?.attempts,
+            lastHttpStatus: meta?.lastHttpStatus ?? null,
           },
         };
       }
@@ -731,6 +991,8 @@ export async function syncProductReleases(
           stale: Boolean(repoError),
           rateLimited,
           errorMessage: repoError,
+          attempts: meta?.attempts,
+          lastHttpStatus: meta?.lastHttpStatus ?? null,
         }
       );
     });
@@ -755,6 +1017,196 @@ export async function syncProductReleases(
   });
 
   return inFlightSyncPromise;
+}
+
+export function readIntelligenceCache(): CachedIntelligenceRecord | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(GITHUB_INTELLIGENCE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedIntelligenceRecord;
+    return parsed && typeof parsed === 'object' && parsed.data ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeIntelligenceCache(record: CachedIntelligenceRecord): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(GITHUB_INTELLIGENCE_CACHE_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+/**
+ * Parses a `/repos/{owner}/{repo}/releases` array, separating verified stable releases
+ * from draft/prerelease tags (which remain strictly excluded from downloads).
+ */
+export function parseReleaseListPayloads(
+  repo: string,
+  payloads: GitHubReleasePayload[]
+): {
+  stable: ParsedReleaseSnapshot[];
+  excluded: ExcludedReleaseTagInfo[];
+} {
+  const stable: ParsedReleaseSnapshot[] = [];
+  const excluded: ExcludedReleaseTagInfo[] = [];
+
+  for (const item of payloads) {
+    if (!item || typeof item !== 'object') continue;
+    if (item.draft === true || item.prerelease === true) {
+      excluded.push({
+        repo,
+        tagName: item.tag_name || '(untagged)',
+        kind: item.draft ? 'draft' : 'prerelease',
+        publishedAt: formatIsoDateOnly(item.published_at) ?? null,
+        htmlUrl: isValidHttpsUrl(item.html_url) ? item.html_url : null,
+      });
+      continue;
+    }
+
+    const parsed = validateAndParseGitHubRelease(repo, item);
+    if (parsed.valid && isAllowedReleaseHostUrl(parsed.snapshot.apkDownloadUrl)) {
+      stable.push(parsed.snapshot);
+    }
+  }
+
+  stable.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+  return { stable, excluded };
+}
+
+interface GitHubWorkflowRunsApiResponse {
+  workflow_runs?: Array<{
+    name?: string | null;
+    status?: string;
+    conclusion?: string | null;
+    html_url?: string;
+    updated_at?: string;
+    head_branch?: string | null;
+  }>;
+}
+
+export async function fetchHubWorkflowRuns(
+  fetchFn: typeof fetch = fetch,
+  repo: string = HUB_DISPATCH_TARGET_REPO
+): Promise<{ runs: WorkflowRunSummary[]; error: string | null }> {
+  if (!isValidGitHubRepoSlug(repo)) {
+    return { runs: [], error: 'Invalid repository slug for workflow inspection.' };
+  }
+
+  const endpoint = `https://api.github.com/repos/${repo}/actions/runs?per_page=5`;
+  const res = await fetchGitHubJsonWithRetry<GitHubWorkflowRunsApiResponse>(endpoint, {
+    fetchFn,
+    timeoutMs: GITHUB_API_TIMEOUT_MS,
+    maxTransientRetries: 1,
+  });
+
+  if (!res.ok || !res.data) {
+    return {
+      runs: [],
+      error: res.error ?? 'Unable to verify GitHub Actions workflow runs.',
+    };
+  }
+
+  const runs: WorkflowRunSummary[] = (res.data.workflow_runs ?? [])
+    .filter((r) => r && isValidHttpsUrl(r.html_url))
+    .map((r) => ({
+      repo,
+      workflowName: r.name?.trim() || 'Workflow Run',
+      status: r.status || 'unknown',
+      conclusion: r.conclusion ?? null,
+      htmlUrl: r.html_url!,
+      updatedAt: r.updated_at || '',
+      branch: r.head_branch ?? null,
+    }));
+
+  return { runs, error: null };
+}
+
+/**
+ * Fetches extended release intelligence (multi-version history, draft/prerelease detection,
+ * download counts from GitHub assets, and public hub workflow runs) with caching.
+ */
+export async function syncReleaseIntelligence(
+  baselineProducts: Product[],
+  options?: {
+    force?: boolean;
+    nowMs?: number;
+    ttlMs?: number;
+    fetchFn?: typeof fetch;
+  }
+): Promise<ReleaseIntelligenceSnapshot> {
+  const nowMs = options?.nowMs ?? Date.now();
+  const ttlMs = options?.ttlMs ?? GITHUB_RELEASE_CACHE_TTL_MS;
+  const force = options?.force ?? false;
+  const fetchFn = options?.fetchFn ?? fetch;
+
+  const cached = readIntelligenceCache();
+  if (cached && !force && nowMs - cached.cachedAtMs < ttlMs) {
+    return cached.data;
+  }
+
+  const releasedWithRepos = baselineProducts.filter(
+    (p) => p.status === 'released' && Boolean(p.githubRepo) && isValidGitHubRepoSlug(p.githubRepo)
+  );
+
+  const historyByRepo: Record<string, ParsedReleaseSnapshot[]> = {
+    ...(cached?.data.historyByRepo ?? {}),
+  };
+  const excludedTagsByRepo: Record<string, ExcludedReleaseTagInfo[]> = {
+    ...(cached?.data.excludedTagsByRepo ?? {}),
+  };
+
+  await Promise.all(
+    releasedWithRepos.map(async (product) => {
+      const repo = product.githubRepo!;
+      const endpoint = `https://api.github.com/repos/${repo}/releases?per_page=15`;
+      const res = await fetchGitHubJsonWithRetry<GitHubReleasePayload[]>(endpoint, {
+        fetchFn,
+        timeoutMs: GITHUB_API_TIMEOUT_MS,
+        maxTransientRetries: 1,
+      });
+
+      if (res.ok && Array.isArray(res.data)) {
+        const parsed = parseReleaseListPayloads(repo, res.data);
+        historyByRepo[repo] = parsed.stable;
+        excludedTagsByRepo[repo] = parsed.excluded;
+      } else if (res.error) {
+        logHubEvent(
+          res.rateLimited ? 'warn' : 'error',
+          'release-history',
+          `${repo} history: ${res.error}`,
+          `history-err:${repo}:${res.error}`,
+          nowMs
+        );
+      }
+    })
+  );
+
+  const workflowResult = await fetchHubWorkflowRuns(fetchFn, HUB_DISPATCH_TARGET_REPO);
+  if (workflowResult.error) {
+    logHubEvent(
+      'warn',
+      'workflow-status',
+      `Actions status unverified: ${workflowResult.error}`,
+      `workflow-err:${workflowResult.error}`,
+      nowMs
+    );
+  }
+
+  const snapshot: ReleaseIntelligenceSnapshot = {
+    historyByRepo,
+    excludedTagsByRepo,
+    workflowRuns:
+      workflowResult.runs.length > 0 ? workflowResult.runs : (cached?.data.workflowRuns ?? []),
+    workflowStatusError: workflowResult.error,
+    fetchedAt: new Date(nowMs).toISOString(),
+  };
+
+  writeIntelligenceCache({ data: snapshot, cachedAtMs: nowMs });
+  return snapshot;
 }
 
 export interface DispatchValidationResult {

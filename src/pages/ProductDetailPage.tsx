@@ -21,7 +21,12 @@ import {
   findProductBySlugOrId,
   hasGitHubReleaseUrl,
   isValidHttpsUrl,
+  isValidSha256Hex,
 } from '../utils/catalog';
+import {
+  compareVersionHistoryItems,
+  formatSignedByteDelta,
+} from '../utils/githubReleases';
 import { buildDocsPath } from '../utils/routes';
 
 interface ProductDetailPageProps {
@@ -37,7 +42,7 @@ const ORDERED_CHANGE_CATEGORIES: ChangelogCategory[] = [
 ];
 
 export function ProductDetailPage({ slug }: ProductDetailPageProps) {
-  const { products, changelogEntries } = useReleases();
+  const { products, changelogEntries, excludedTagsByRepo } = useReleases();
   const product = findProductBySlugOrId(products, slug);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [activeScreenshot, setActiveScreenshot] = useState<ProductScreenshot | null>(null);
@@ -118,12 +123,25 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
     },
     { label: 'Last Updated', value: product.updatedAt ?? 'Pending', mono: true },
     {
+      label: 'Compatibility Notes',
+      value: product.compatibilityNotes ?? 'Pending verified compatibility baseline',
+    },
+    {
+      label: 'Public Roadmap Note',
+      value: product.roadmapNote ?? 'Maintained in studio release track',
+    },
+    {
       label: 'SHA-256 Checksum',
       value: product.sha256Checksum ?? 'Pending release signature',
       mono: true,
       href: product.checksumUrl,
     },
   ];
+
+  const versionComparison = compareVersionHistoryItems(product.versionHistory);
+  const excludedTags = product.githubRepo ? excludedTagsByRepo[product.githubRepo] ?? [] : [];
+  const latestHistoryItem = product.versionHistory[0];
+  const hasValidShaFormat = isValidSha256Hex(product.sha256Checksum);
 
   return (
     <div className="divide-y divide-[#1F212D]">
@@ -425,6 +443,16 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
                 </div>
               ))}
             </dl>
+            {product.sha256Checksum && (
+              <p className="mt-3 text-xs leading-relaxed text-[#71717A]">
+                Integrity boundary:{' '}
+                <span className="text-[#A1A1AA]">
+                  {hasValidShaFormat
+                    ? 'Published SHA-256 format is valid (64 hex characters). Because static web browsers do not download and hash remote APK payloads automatically, verify the local file checksum on your device after downloading.'
+                    : 'Published checksum string does not match standard 64-character SHA-256 hex format.'}
+                </span>
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -455,7 +483,73 @@ export function ProductDetailPage({ slug }: ProductDetailPageProps) {
             </div>
           </div>
 
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 space-y-6">
+            {isReleased && (
+              <div className="border-t border-b border-[#1F212D] bg-[#13141C]/50 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[#F5F5F7]">
+                    Release Intelligence Summary
+                  </h3>
+                  <Link
+                    to="/command-center"
+                    className="font-mono text-[11px] text-[#C4B5FD] hover:underline"
+                  >
+                    Open Command Center →
+                  </Link>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-4 border-t border-[#1F212D] pt-4 text-xs sm:grid-cols-3">
+                  <div>
+                    <dt className="text-[#71717A]">Latest Stable Tag</dt>
+                    <dd className="mt-1 font-mono text-[#F5F5F7] tabular-nums">
+                      {product.version ? `v${product.version}` : 'Pending'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#71717A]">GitHub Asset Downloads</dt>
+                    <dd className="mt-1 font-mono text-[#F5F5F7] tabular-nums">
+                      {typeof latestHistoryItem?.downloadCount === 'number'
+                        ? latestHistoryItem.downloadCount.toLocaleString()
+                        : 'Data belum tersedia'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#71717A]">Version Comparison</dt>
+                    <dd className="mt-1 font-mono text-[#A1A1AA] tabular-nums">
+                      {versionComparison
+                        ? `v${versionComparison.latestVersion} vs v${versionComparison.previousVersion}`
+                        : 'Single stable release published'}
+                    </dd>
+                  </div>
+                </dl>
+
+                {versionComparison && (
+                  <p className="border-t border-[#1F212D] pt-3 text-xs text-[#A1A1AA]">
+                    Delta vs previous stable release (v{versionComparison.previousVersion}):{' '}
+                    <span className="font-mono text-[#F5F5F7] tabular-nums">
+                      {versionComparison.sizeDeltaBytes !== null
+                        ? formatSignedByteDelta(versionComparison.sizeDeltaBytes)
+                        : 'APK size delta unavailable'}
+                    </span>
+                    {versionComparison.versionCodeDelta !== null && (
+                      <span className="font-mono text-[#A1A1AA] tabular-nums">
+                        {' '}· Build {versionComparison.versionCodeDelta >= 0 ? `+${versionComparison.versionCodeDelta}` : versionComparison.versionCodeDelta}
+                      </span>
+                    )}
+                  </p>
+                )}
+
+                {excludedTags.length > 0 && (
+                  <p className="border-t border-[#1F212D] pt-3 text-xs text-[#A1A1AA]">
+                    Draft / prerelease tags excluded from public downloads:{' '}
+                    <span className="font-mono text-[#F5F5F7]">
+                      {excludedTags.map((t) => `${t.tagName} (${t.kind})`).join(', ')}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+
             {product.versionHistory.length === 0 && productChangelog.length === 0 ? (
               <div className="border-t border-b border-[#1F212D] py-6">
                 <p className="text-sm text-[#A1A1AA]">

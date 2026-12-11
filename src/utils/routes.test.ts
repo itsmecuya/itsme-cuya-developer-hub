@@ -4,6 +4,10 @@ import { buildDocsPath, buildProductPath, normalizePathname, parseRoute } from '
 
 test('parseRoute resolves all primary routes cleanly', () => {
   assert.deepEqual(parseRoute('/'), { page: 'home' });
+  assert.deepEqual(parseRoute('/command-center'), { page: 'command-center' });
+  assert.deepEqual(parseRoute('/console'), { page: 'command-center' });
+  assert.deepEqual(parseRoute('/analytics'), { page: 'analytics' });
+  assert.deepEqual(parseRoute('/security'), { page: 'security' });
   assert.deepEqual(parseRoute('/products'), { page: 'products' });
   assert.deepEqual(parseRoute('/products/cuyara-core'), {
     page: 'product-detail',

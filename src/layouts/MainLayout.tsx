@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { developerProfile } from '../data/developer';
 import { Link, useRouter } from '../lib/router';
-import { NAV_ITEMS } from '../utils/routes';
+import { CONSOLE_TABS, NAV_ITEMS } from '../utils/routes';
 import { BrandMark } from '../components/BrandMark';
 
 interface MainLayoutProps {
@@ -35,12 +35,14 @@ export function MainLayout({ children }: MainLayoutProps) {
           {/* Zone 2: Desktop Primary Navigation */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-7 text-[13px] font-medium"
+            className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] font-medium"
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
                 item.page === route.page ||
-                (item.page === 'products' && route.page === 'product-detail');
+                (item.page === 'products' && route.page === 'product-detail') ||
+                (item.page === 'command-center' &&
+                  (route.page === 'analytics' || route.page === 'security'));
 
               return (
                 <Link
@@ -102,7 +104,9 @@ export function MainLayout({ children }: MainLayoutProps) {
               {NAV_ITEMS.map((item) => {
                 const isActive =
                   item.page === route.page ||
-                  (item.page === 'products' && route.page === 'product-detail');
+                  (item.page === 'products' && route.page === 'product-detail') ||
+                  (item.page === 'command-center' &&
+                    (route.page === 'analytics' || route.page === 'security'));
 
                 return (
                   <li key={item.path}>
@@ -150,13 +154,23 @@ export function MainLayout({ children }: MainLayoutProps) {
                 Studio Index
               </h2>
               <ul className="mt-4 space-y-2.5 text-sm">
-                {NAV_ITEMS.map((item) => (
+                {NAV_ITEMS.filter((item) => item.page !== 'command-center').map((item) => (
                   <li key={item.path}>
                     <Link
                       to={item.path}
                       className="text-[#A1A1AA] transition-colors hover:text-[#F5F5F7]"
                     >
                       {item.label}
+                    </Link>
+                  </li>
+                ))}
+                {CONSOLE_TABS.map((tab) => (
+                  <li key={tab.path}>
+                    <Link
+                      to={tab.path}
+                      className="text-[#A1A1AA] transition-colors hover:text-[#F5F5F7]"
+                    >
+                      {tab.label}
                     </Link>
                   </li>
                 ))}

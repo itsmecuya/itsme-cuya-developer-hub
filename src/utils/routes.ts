@@ -1,5 +1,8 @@
 export type AppRoute =
   | { page: 'home' }
+  | { page: 'command-center' }
+  | { page: 'analytics' }
+  | { page: 'security' }
   | { page: 'products' }
   | { page: 'product-detail'; slug: string }
   | { page: 'downloads'; requestedSlug?: string }
@@ -16,12 +19,19 @@ export interface RouteMeta {
 
 export const NAV_ITEMS: { label: string; path: string; page: AppRoute['page'] }[] = [
   { label: 'Home', path: '/', page: 'home' },
+  { label: 'Console', path: '/command-center', page: 'command-center' },
   { label: 'Products', path: '/products', page: 'products' },
   { label: 'Downloads', path: '/downloads', page: 'downloads' },
   { label: 'Changelog', path: '/changelog', page: 'changelog' },
-  { label: 'Documentation', path: '/docs', page: 'docs' },
+  { label: 'Docs', path: '/docs', page: 'docs' },
   { label: 'Updates', path: '/updates', page: 'updates' },
   { label: 'About', path: '/about', page: 'about' },
+];
+
+export const CONSOLE_TABS: { label: string; path: string; page: 'command-center' | 'analytics' | 'security' }[] = [
+  { label: 'Command Center', path: '/command-center', page: 'command-center' },
+  { label: 'Product Analytics', path: '/analytics', page: 'analytics' },
+  { label: 'Security & Reliability', path: '/security', page: 'security' },
 ];
 
 export function normalizePathname(pathname: string): string {
@@ -37,6 +47,15 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (path === '/') {
     return { page: 'home' };
+  }
+  if (path === '/command-center' || path === '/console') {
+    return { page: 'command-center' };
+  }
+  if (path === '/analytics') {
+    return { page: 'analytics' };
+  }
+  if (path === '/security') {
+    return { page: 'security' };
   }
   if (path === '/products') {
     return { page: 'products' };
@@ -97,6 +116,24 @@ export function getRouteMeta(route: AppRoute, productName?: string): RouteMeta {
         title: 'ITSME CUYA — Official Developer Hub',
         description:
           'Official Developer Hub by Surya Alfarizky (@itsme.cuya) — Android apps, digital products, releases, and documentation.',
+      };
+    case 'command-center':
+      return {
+        title: 'Developer Command Center — ITSME CUYA',
+        description:
+          'Operational hub monitoring registered products, release synchronization, GitHub Actions workflow status, and integration health.',
+      };
+    case 'analytics':
+      return {
+        title: 'Product Analytics — ITSME CUYA',
+        description:
+          'Honest product release timelines, GitHub Release asset metrics, and analytics provider integration status.',
+      };
+    case 'security':
+      return {
+        title: 'Security & Reliability Center — ITSME CUYA',
+        description:
+          'Live catalog invariant verification, URL allowlist checks, SHA-256 format inspection, secret boundary audit, and dispatch validator.',
       };
     case 'products':
       return {

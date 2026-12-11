@@ -7,13 +7,16 @@ import { MainLayout } from './layouts/MainLayout';
 import { ReleaseDataProvider } from './lib/releases';
 import { RouterProvider, useRouter } from './lib/router';
 import { AboutPage } from './pages/AboutPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ChangelogPage } from './pages/ChangelogPage';
+import { CommandCenterPage } from './pages/CommandCenterPage';
 import { DocumentationPage } from './pages/DocumentationPage';
 import { DownloadsPage } from './pages/DownloadsPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { ProductsPage } from './pages/ProductsPage';
+import { SecurityPage } from './pages/SecurityPage';
 import { UpdatesPage } from './pages/UpdatesPage';
 
 function HubRoutes() {
@@ -22,6 +25,12 @@ function HubRoutes() {
   switch (route.page) {
     case 'home':
       return <HomePage />;
+    case 'command-center':
+      return <CommandCenterPage />;
+    case 'analytics':
+      return <AnalyticsPage />;
+    case 'security':
+      return <SecurityPage />;
     case 'products':
       return <ProductsPage />;
     case 'product-detail':

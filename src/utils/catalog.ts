@@ -4,6 +4,7 @@ import type {
   DocSection,
   Product,
   ProductDocumentation,
+  ProductLifecycleStage,
   ProductStatus,
   UpdateCategory,
   UpdatePost,
@@ -20,6 +21,26 @@ export function isValidHttpsUrl(rawUrl: string | null | undefined): boolean {
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const ALLOWED_RELEASE_HOSTS = new Set([
+  'github.com',
+  'api.github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+]);
+
+/**
+ * Validates that a release download/asset URL uses HTTPS and points to an official GitHub release host.
+ */
+export function isAllowedReleaseHostUrl(rawUrl: string | null | undefined): boolean {
+  if (!isValidHttpsUrl(rawUrl)) return false;
+  try {
+    const hostname = new URL(rawUrl!.trim()).hostname.toLowerCase();
+    return ALLOWED_RELEASE_HOSTS.has(hostname);
   } catch {
     return false;
   }
@@ -299,18 +320,77 @@ export function findProductBySlugOrId(catalog: Product[], slugOrId: string): Pro
   );
 }
 
+export function getProductLifecycleStage(product: Product): ProductLifecycleStage {
+  if (product.lifecycleStage) {
+    return product.lifecycleStage;
+  }
+  return product.status === 'released' ? 'stable' : 'development';
+}
+
+export function getProductLifecycleCounts(catalog: Product[]): {
+  total: number;
+  stable: number;
+  beta: number;
+  development: number;
+  archived: number;
+} {
+  let stable = 0;
+  let beta = 0;
+  let development = 0;
+  let archived = 0;
+
+  for (const product of catalog) {
+    const stage = getProductLifecycleStage(product);
+    if (stage === 'stable') stable += 1;
+    else if (stage === 'beta') beta += 1;
+    else if (stage === 'archived') archived += 1;
+    else development += 1;
+  }
+
+  return {
+    total: catalog.length,
+    stable,
+    beta,
+    development,
+    archived,
+  };
+}
+
+export function getProductCategories(catalog: Product[]): string[] {
+  const seen = new Set<string>();
+  const categories: string[] = [];
+  for (const product of catalog) {
+    const cat = product.category.trim();
+    if (cat && !seen.has(cat)) {
+      seen.add(cat);
+      categories.push(cat);
+    }
+  }
+  return categories;
+}
+
 export function filterProducts(
   catalog: Product[],
   options: {
     status?: ProductStatus | 'all';
+    category?: string | 'all';
+    lifecycleStage?: ProductLifecycleStage | 'all';
     query?: string;
   }
 ): Product[] {
   const statusFilter = options.status ?? 'all';
+  const categoryFilter = options.category ?? 'all';
+  const stageFilter = options.lifecycleStage ?? 'all';
   const query = (options.query ?? '').trim().toLowerCase();
 
   return catalog.filter((product) => {
     if (statusFilter !== 'all' && product.status !== statusFilter) {
+      return false;
+    }
+    if (categoryFilter !== 'all' && product.category !== categoryFilter) {
+      return false;
+    }
+    if (stageFilter !== 'all' && getProductLifecycleStage(product) !== stageFilter) {
       return false;
     }
     if (!query) {
@@ -322,6 +402,7 @@ export function filterProducts(
       product.description,
       product.category,
       product.platform,
+      product.packageName ?? '',
     ]
       .join(' ')
       .toLowerCase();

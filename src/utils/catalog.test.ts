@@ -10,7 +10,10 @@ import {
   filterProducts,
   filterUpdates,
   getInDevelopmentProducts,
+  getProductCategories,
+  getProductLifecycleCounts,
   getReleasedProducts,
+  isAllowedReleaseHostUrl,
   isValidGitHubRepoSlug,
   isValidHttpsUrl,
   isValidSha256Hex,
@@ -231,3 +234,34 @@ test('filterUpdates filters posts by UpdateCategory', () => {
   const maintenanceOnly = filterUpdates(updatePosts, 'Maintenance Notices');
   assert.equal(maintenanceOnly.length, 0);
 });
+
+test('isAllowedReleaseHostUrl enforces HTTPS and official GitHub hosts only', () => {
+  assert.equal(
+    isAllowedReleaseHostUrl('https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/app.apk'),
+    true
+  );
+  assert.equal(
+    isAllowedReleaseHostUrl('https://release-assets.githubusercontent.com/github-production-release-asset/123'),
+    true
+  );
+  assert.equal(isAllowedReleaseHostUrl('https://evil.example.com/app.apk'), false);
+  assert.equal(isAllowedReleaseHostUrl('http://github.com/itsmecuya/CUYARA-Core/app.apk'), false);
+});
+
+test('getProductLifecycleCounts, getProductCategories, and category filter behave accurately', () => {
+  const counts = getProductLifecycleCounts(products);
+  assert.equal(counts.total, 7);
+  assert.equal(counts.stable, 2);
+  assert.equal(counts.development, 5);
+  assert.equal(counts.beta, 0);
+  assert.equal(counts.archived, 0);
+
+  const categories = getProductCategories(products);
+  assert.ok(categories.length >= 2);
+
+  const firstCategory = categories[0];
+  const scoped = filterProducts(products, { category: firstCategory });
+  assert.ok(scoped.length >= 1);
+  assert.ok(scoped.every((p) => p.category === firstCategory));
+});
+

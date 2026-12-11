@@ -175,6 +175,20 @@ export function AboutPage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-6 flex flex-col gap-3 border-b border-[#1F212D] pb-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#A1A1AA]">
+              New studio products follow the standardized 7-step onboarding workflow (catalog registration, schema validation, GitHub dispatch template <code className="font-mono text-[#F5F5F7]">notify-developer-hub.yml</code>, and Command Center verification).
+            </p>
+            <div className="flex flex-wrap gap-4 text-xs shrink-0">
+              <Link to="/docs" className="font-medium text-[#C4B5FD] hover:underline">
+                Contribution &amp; Onboarding Docs →
+              </Link>
+              <Link to="/command-center" className="text-[#A1A1AA] hover:text-[#F5F5F7]">
+                Command Center →
+              </Link>
+            </div>
+          </div>
         </section>
 
         {/* 04. Social Links & Contact */}

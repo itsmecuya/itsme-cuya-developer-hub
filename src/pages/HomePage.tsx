@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, Download, History, User } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Download, History, ShieldCheck, User } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { FlagshipShowcase } from '../components/FlagshipShowcase';
 import { HeroEcosystemStage } from '../components/HeroEcosystemStage';
@@ -282,6 +282,36 @@ export function HomePage() {
             </p>
 
             <div className="mt-6 divide-y divide-[#1F212D] border-t border-b border-[#1F212D]">
+              <Link
+                to="/command-center"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <Activity className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>Developer Command Center</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/analytics"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <BarChart3 className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>Product Analytics</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/security"
+                className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"
+              >
+                <span className="flex items-center gap-3">
+                  <ShieldCheck className="h-4 w-4 text-[#8B5CF6]" aria-hidden="true" />
+                  <span>Security &amp; Reliability Center</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#71717A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F5F7]" aria-hidden="true" />
+              </Link>
               <Link
                 to="/downloads"
                 className="group flex items-center justify-between py-4 text-sm text-[#F5F5F7] transition-colors hover:text-[#C4B5FD]"

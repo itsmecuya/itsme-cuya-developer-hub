@@ -22,6 +22,7 @@ export const products: Product[] = [
     description:
       'CUYARA Core is the primary released Android application in the CUYARA suite by Surya Alfarizky (@itsme.cuya). Designed around an integrated Node.js runtime on Android, it combines multi-account WhatsApp automation, visual rule workflows, plugin registry management, POS, inventory, and thermal printing in a single APK.',
     status: 'released',
+    lifecycleStage: 'stable',
     platform: 'Android',
     category: 'Core Application',
     featured: true,
@@ -141,6 +142,8 @@ export const products: Product[] = [
       'https://github.com/itsmecuya/CUYARA-Core/releases/download/v1.0.0/CUYARA.Core.v1.0.0.1.apk',
     githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Core/releases/tag/v1.0.0',
     documentationSlug: 'cuyara-core',
+    compatibilityNotes: 'Android 8.0+ (API 26) on ARM64 (arm64-v8a) devices. Embedded Node.js runtime requires ~160 MB APK footprint plus local session storage.',
+    roadmapNote: 'Stable primary release track; incremental stability and Business Center refinements follow via GitHub Releases.',
     versionHistory: [
       {
         version: '1.0.0',
@@ -169,6 +172,7 @@ export const products: Product[] = [
     description:
       'CUYARA Lite is the streamlined released edition of the CUYARA Android family. It bundles an embedded runtime directly inside one Android APK to run Multi-Device automation, 34 group moderation and protection controls, multi-account isolation, and local personal productivity utilities without external servers.',
     status: 'released',
+    lifecycleStage: 'stable',
     platform: 'Android',
     category: 'Lightweight Edition',
     featured: true,
@@ -248,6 +252,8 @@ export const products: Product[] = [
       'https://github.com/itsmecuya/CUYARA-Lite/releases/download/v1.1.0/CUYARA.Lite.v1.1.0.7.apk',
     githubReleaseUrl: 'https://github.com/itsmecuya/CUYARA-Lite/releases/tag/v1.1.0',
     documentationSlug: 'cuyara-lite',
+    compatibilityNotes: 'Android 8.0+ (minSdk 26, targetSdk 36) on ARM64 (arm64-v8a). Direct upgrade preserves local state from v1.0.0 Build 5 and v1.1.0-rc.1 Build 6.',
+    roadmapNote: 'Stable streamlined edition track; continues expanding Group Intelligence, automation controls, and personal utilities.',
     versionHistory: [
       {
         version: '1.1.0',
@@ -275,6 +281,7 @@ export const products: Product[] = [
     description:
       'CUYAX is an active ITSME CUYA Android project currently undergoing engineering and internal testing. Public APK packages and final specifications remain withheld until its official release.',
     status: 'in_development',
+    lifecycleStage: 'development',
     platform: 'Android',
     category: 'In Development',
     featured: false,
@@ -301,6 +308,7 @@ export const products: Product[] = [
     downloadUrl: null,
     githubReleaseUrl: null,
     documentationSlug: 'cuyax',
+    roadmapNote: 'Internal architecture and QA stage. Public APK, repository link, and specs remain withheld until first stable release.',
     versionHistory: [],
   },
   {
@@ -311,6 +319,7 @@ export const products: Product[] = [
     description:
       'CUYARA Pro expands the CUYARA product family with an upcoming extended edition. Public distribution stays disabled while active development continues.',
     status: 'in_development',
+    lifecycleStage: 'development',
     platform: 'Android',
     category: 'Extended Edition',
     featured: false,
@@ -337,6 +346,7 @@ export const products: Product[] = [
     downloadUrl: null,
     githubReleaseUrl: null,
     documentationSlug: 'cuyara-pro',
+    roadmapNote: 'Extended CUYARA capability track under internal engineering; distribution locked until release readiness.',
     versionHistory: [],
   },
   {
@@ -347,6 +357,7 @@ export const products: Product[] = [
     description:
       'Dompet Detective is an Android personal finance utility under active engineering by Surya Alfarizky. Final capabilities, visual documentation, and builds will be published upon first release.',
     status: 'in_development',
+    lifecycleStage: 'development',
     platform: 'Android',
     category: 'Finance & Utility',
     featured: false,
@@ -373,6 +384,7 @@ export const products: Product[] = [
     downloadUrl: null,
     githubReleaseUrl: null,
     documentationSlug: 'dompet-detective',
+    roadmapNote: 'Active personal finance inspection prototype; public builds remain locked until first stable milestone.',
     versionHistory: [],
   },
   {
@@ -383,6 +395,7 @@ export const products: Product[] = [
     description:
       'OURSPACE is an upcoming Android product under ITSME CUYA. Product architecture, documentation details, and binary builds remain internal while development progresses.',
     status: 'in_development',
+    lifecycleStage: 'development',
     platform: 'Android',
     category: 'Digital Space',
     featured: false,
@@ -409,6 +422,7 @@ export const products: Product[] = [
     downloadUrl: null,
     githubReleaseUrl: null,
     documentationSlug: 'ourspace',
+    roadmapNote: 'Internal digital space track; specifications and builds stay private during active development.',
     versionHistory: [],
   },
   {
@@ -419,6 +433,7 @@ export const products: Product[] = [
     description:
       'Umbrella track covering ongoing Android experiments, focused internal utilities, and early-stage prototypes by @itsme.cuya prior to standalone product release.',
     status: 'in_development',
+    lifecycleStage: 'development',
     platform: 'Android',
     category: 'Experimental & Utilities',
     featured: false,
@@ -445,6 +460,7 @@ export const products: Product[] = [
     downloadUrl: null,
     githubReleaseUrl: null,
     documentationSlug: 'other-android-projects',
+    roadmapNote: 'Incubator umbrella for focused Android utilities and pre-release experiments prior to standalone graduation.',
     versionHistory: [],
   },
 ];
