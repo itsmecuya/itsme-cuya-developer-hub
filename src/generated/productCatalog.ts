@@ -10,7 +10,7 @@ import type {
 } from '../types/hub';
 import type { HubSyncStatusReport } from '../types/manifest';
 
-export const generatedAt: string = "2026-12-12T04:37:43.030Z";
+export const generatedAt: string = "2026-12-12T12:03:17.373Z";
 
 export const generatedProducts: Product[] = [
   {
@@ -174,7 +174,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-12T04:37:44.034Z",
+      "syncedAt": "2026-12-12T12:03:18.380Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -189,7 +189,7 @@ export const generatedProducts: Product[] = [
       "manifestSource": "repo-derived",
       "manifestPath": null,
       "sourceCommitSha": "efe1adad41073c1abb2a84a0956e487175b3429e",
-      "syncedAt": "2026-12-12T04:37:43.030Z",
+      "syncedAt": "2026-12-12T12:03:17.373Z",
       "migrationStatus": "pending-manifest",
       "importedAssetsCount": 13,
       "importedDocsCount": 2
@@ -338,7 +338,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-12T04:37:45.152Z",
+      "syncedAt": "2026-12-12T12:03:19.342Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -354,7 +354,7 @@ export const generatedProducts: Product[] = [
       "manifestSource": "repo-derived",
       "manifestPath": null,
       "sourceCommitSha": "6414ba1b2eeb2cf77888c9a30f02391c5f3b9e72",
-      "syncedAt": "2026-12-12T04:37:43.030Z",
+      "syncedAt": "2026-12-12T12:03:17.373Z",
       "migrationStatus": "pending-manifest",
       "importedAssetsCount": 7,
       "importedDocsCount": 2
@@ -477,7 +477,7 @@ export const generatedProducts: Product[] = [
     ],
     "releaseSync": {
       "source": "github-live",
-      "syncedAt": "2026-12-12T04:37:46.395Z",
+      "syncedAt": "2026-12-12T12:03:20.229Z",
       "stale": false,
       "rateLimited": false,
       "errorMessage": null,
@@ -524,7 +524,7 @@ export const generatedProducts: Product[] = [
       "manifestSource": "remote-manifest",
       "manifestPath": "developer-hub/cuyax.product.json",
       "sourceCommitSha": "d4bcc358d602328759e60a752bfeedee56f17940",
-      "syncedAt": "2026-12-12T04:37:43.030Z",
+      "syncedAt": "2026-12-12T12:03:17.373Z",
       "migrationStatus": "synced",
       "importedAssetsCount": 6,
       "importedDocsCount": 8
@@ -2320,9 +2320,9 @@ export const generatedUpdatePosts: UpdatePost[] = [
 
 export const generatedSyncStatus: HubSyncStatusReport = {
   "schemaVersion": "1.0.0",
-  "lastAttemptedSyncAt": "2026-12-12T04:37:43.030Z",
-  "lastSuccessfulSyncAt": "2026-12-12T04:37:43.030Z",
-  "eventType": "schedule:run",
+  "lastAttemptedSyncAt": "2026-12-12T12:03:17.373Z",
+  "lastSuccessfulSyncAt": "2026-12-12T12:03:17.373Z",
+  "eventType": "workflow_dispatch:run",
   "triggerRepository": null,
   "triggerCommitSha": null,
   "overallStatus": "success",
@@ -2355,7 +2355,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "validationWarnings": [
         "itsmecuya/CUYARA-Core: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
       ],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "cuyara-lite",
@@ -2373,7 +2373,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "validationWarnings": [
         "itsmecuya/CUYARA-Lite: No developer-hub/product.json found yet; using repo-derived assets, docs, changelog, and GitHub Releases."
       ],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "cuyax",
@@ -2389,7 +2389,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": 35,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "cuyara-pro",
@@ -2405,7 +2405,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "dompet-detective",
@@ -2421,7 +2421,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "ourspace",
@@ -2437,7 +2437,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     },
     {
       "productId": "other-android-projects",
@@ -2453,7 +2453,7 @@ export const generatedSyncStatus: HubSyncStatusReport = {
       "releaseVersionCode": null,
       "validationErrors": [],
       "validationWarnings": [],
-      "lastSyncedAt": "2026-12-12T04:37:43.030Z"
+      "lastSyncedAt": "2026-12-12T12:03:17.373Z"
     }
   ],
   "errors": []
